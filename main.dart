@@ -14,7 +14,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pdf/pdf.dart' show PdfPageFormat, PdfColors;
+import 'package:pdf/pdf.dart' show PdfPageFormat, PdfColors, PdfColor;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' show Printing;
 import 'package:crypto/crypto.dart';
@@ -103,14 +103,58 @@ class _HomeS extends State<Home> {
         if (l.isEmpty) throw 'empty';
         s = jsonEncode(l);
       } else {
-        s = await File(path).readAsString();
-        if (jsonDecode(s) is! List) throw 'bad';
+        await _applyJson(await File(path).readAsString());
+        return;
       }
       await prefs.setString('status', s);
       await loadStatus();
       if (mounted) { setState(() {}); snack(context, 'تم تحديث الموقف التنفيذي: ${projs.length} مدرسة'); }
     } catch (e) {
-      if (mounted) await msg(context, excel ? 'ما قدرتش أقرأ جدول الموقف التنفيذي من ملف Excel. تأكد إن فيه عناوين الأعمدة (المدرسة، الرقم التعريفي...).' : 'الملف غير صالح، لازم يكون ملف بيانات JSON.');
+      if (mounted) await msg(context, excel ? 'ما قدرتش أقرأ جدول الموقف التنفيذي من ملف Excel. تأكد إن فيه عناوين الأعمدة (المدرسة، الرقم التعريفي...).' : (e is String && e != 'bad' ? e : 'الملف غير صالح، لازم يكون ملف بيانات الموقف التنفيذي (JSON).'));
+    }
+  }
+
+  Future<void> _applyJson(String s) async {
+    final j = jsonDecode(s);
+    if (j is Map && j['items'] != null) throw 'ده ملف مستخلص، مكانه تبويب الصرف جوه المدرسة. هنا المطلوب ملف الموقف التنفيذي (status.json).';
+    if (j is! List) throw 'bad';
+    await prefs.setString('status', s);
+    await loadStatus();
+    if (mounted) { setState(() {}); snack(context, 'تم تحديث الموقف التنفيذي: ${projs.length} مدرسة'); }
+  }
+
+  Future<void> _paste() async {
+    final t = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('لصق بيانات الموقف التنفيذي'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('افتح ملف status.json كنص، انسخ كل محتواه، والصقه هنا.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 6),
+            TextField(controller: t, maxLines: 6, decoration: dec('النص')),
+            TextButton.icon(
+              onPressed: () async {
+                final d = await Clipboard.getData('text/plain');
+                t.text = d?.text ?? '';
+              },
+              icon: const Icon(Icons.paste),
+              label: const Text('لصق من الحافظة'),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('تحميل')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _applyJson(t.text.trim());
+    } catch (e) {
+      if (mounted) await msg(context, e is String && e != 'bad' ? e : 'النص غير صالح. لازم يكون محتوى status.json كامل.');
     }
   }
 
@@ -118,6 +162,8 @@ class _HomeS extends State<Home> {
         FilledButton.icon(onPressed: () => _import(true), icon: const Icon(Icons.table_chart), label: const Text('ملف Excel (.xlsx)')),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: () => _import(false), icon: const Icon(Icons.picture_as_pdf), label: const Text('ملف PDF (بعد تحويله لبيانات)')),
+        const SizedBox(height: 8),
+        TextButton.icon(onPressed: _paste, icon: const Icon(Icons.content_paste), label: const Text('لصق بيانات JSON (لو الملف مش بيظهر)')),
       ]);
 
   @override
@@ -749,6 +795,119 @@ Widget thumb(BuildContext c, String? path, String label) {
   );
 }
 
+List<String> imgList(dynamic v) {
+  if (v == null) return <String>[];
+  if (v is List) return v.map((e) => '$e').toList();
+  return <String>['$v'];
+}
+
+Future<Uint8List> buildVisitPdf(Proj p, Map v, bool withImages) async {
+  final reg = pw.Font.ttf(await rootBundle.load('assets/fonts/Amiri-Regular.ttf'));
+  final bld = pw.Font.ttf(await rootBundle.load('assets/fonts/Amiri-Bold.ttf'));
+  final doc = pw.Document(theme: pw.ThemeData.withFont(base: reg, bold: bld));
+  final eng = prefs.getString('eng_name') ?? '';
+  final dl = (v['dist'] as List?) ?? [];
+  final nl = (v['notes'] as List?) ?? [];
+  final carried = nl.where((n) => n['c'] == true).toList();
+  final fresh = nl.where((n) => n['c'] != true).toList();
+
+  pw.Widget tx(String t, {double sz = 12, bool b = false, PdfColor? col}) => pw.Text(t,
+      textDirection: pw.TextDirection.rtl,
+      textAlign: pw.TextAlign.right,
+      style: pw.TextStyle(fontSize: sz, fontWeight: b ? pw.FontWeight.bold : pw.FontWeight.normal, color: col));
+  String stx(dynamic s) => s == true ? 'تم' : (s == false ? 'لم يتم' : 'لم يُراجع');
+  PdfColor scol(dynamic s) => s == true ? PdfColors.green800 : (s == false ? PdfColors.red800 : PdfColors.grey700);
+  pw.Widget head(String t) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
+        child: pw.Container(width: double.infinity, color: PdfColors.grey300, padding: const pw.EdgeInsets.all(4), child: tx(t, sz: 14, b: true)),
+      );
+  List<pw.MemoryImage> loadImgs(dynamic x) {
+    final out = <pw.MemoryImage>[];
+    for (final path in imgList(x)) {
+      try {
+        final f = File(path);
+        if (f.existsSync()) out.add(pw.MemoryImage(f.readAsBytesSync()));
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  List<pw.Widget> imgRows(String label, List<pw.MemoryImage> im) {
+    final rows = <pw.Widget>[];
+    for (var i = 0; i < im.length; i += 3) {
+      final chunk = im.skip(i).take(3).toList();
+      rows.add(pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 6),
+        child: pw.Row(children: [
+          for (final m in chunk)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(right: 8),
+              child: pw.Column(children: [
+                pw.SizedBox(width: 160, height: 120, child: pw.Image(m, fit: pw.BoxFit.contain)),
+                pw.SizedBox(height: 2),
+                tx(label, sz: 9),
+              ]),
+            ),
+        ]),
+      ));
+    }
+    return rows;
+  }
+
+  List<pw.Widget> noteBlock(Map n, int idx, bool review) {
+    final w = <pw.Widget>[];
+    w.add(pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 8),
+      child: tx('$idx - ${n['t']}${review ? '   [${stx(n['s'])}]' : ''}', sz: 12, b: review && n['s'] == false, col: review ? scol(n['s']) : null),
+    ));
+    if (withImages) {
+      w.addAll(imgRows('قبل', loadImgs(n['b'])));
+      w.addAll(imgRows('بعد', loadImgs(n['a'])));
+    }
+    return w;
+  }
+
+  final reviewed = [...dl, ...carried];
+  final ok = reviewed.where((e) => e['s'] == true).length;
+  final no = reviewed.where((e) => e['s'] == false).length;
+
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    textDirection: pw.TextDirection.rtl,
+    margin: const pw.EdgeInsets.all(28),
+    build: (c) => [
+      pw.Center(child: tx('ملخص المرور الفني', sz: 18, b: true)),
+      pw.SizedBox(height: 6),
+      tx('المدرسة: ${p.name}   |   الرقم التعريفي: ${p.id}   |   النوع: ${p.type}'),
+      tx('المقاول: ${p.cn}   |   تاريخ المرور: ${v['date']}'),
+      tx('تم: $ok   |   لم يتم: $no   |   لم يُراجع: ${reviewed.length - ok - no}', b: true),
+      head('مراجعة توزيع الشغل'),
+      if (dl.isEmpty) tx('لا توجد نقاط.', sz: 11),
+      if (dl.isNotEmpty)
+        pw.Table(
+          border: pw.TableBorder.all(width: .5),
+          columnWidths: {0: const pw.FlexColumnWidth(1.2), 1: const pw.FlexColumnWidth(6)},
+          children: [
+            for (final d in dl)
+              pw.TableRow(children: [
+                pw.Container(padding: const pw.EdgeInsets.all(4), alignment: pw.Alignment.center, child: tx(stx(d['s']), sz: 11, b: true, col: scol(d['s']))),
+                pw.Padding(padding: const pw.EdgeInsets.all(4), child: tx('${d['t']}', sz: 11)),
+              ]),
+          ],
+        ),
+      head('ملاحظات المرور السابق (متابعة)'),
+      if (carried.isEmpty) tx('لا توجد.', sz: 11),
+      for (var i = 0; i < carried.length; i++) ...noteBlock(carried[i], i + 1, true),
+      head('ملاحظات جديدة'),
+      if (fresh.isEmpty) tx('لا توجد.', sz: 11),
+      for (var i = 0; i < fresh.length; i++) ...noteBlock(fresh[i], i + 1, false),
+      pw.SizedBox(height: 24),
+      tx('مهندس الكهرباء: $eng', b: true),
+    ],
+  ));
+  return doc.save();
+}
+
 Widget _sb(String t, bool on, Color col, VoidCallback f) => InkWell(
       onTap: f,
       child: Container(
@@ -1075,7 +1234,7 @@ class _VisitsS extends State<VisitsView> {
       'dist': [for (final t in work) {'t': t, 's': null}],
       'notes': [
         for (final n in prev)
-          if (n['s'] != true) {'t': n['t'], 's': null, 'b': n['b'], 'a': null, 'c': true},
+          if (n['s'] != true) {'t': n['t'], 's': null, 'b': imgList(n['b']), 'a': <String>[], 'c': true},
       ],
     };
     vs.insert(0, v);
@@ -1153,7 +1312,81 @@ class _VisitS extends State<VisitScreen> {
 
   Future<void> photo(Map n, String key) async {
     final path = await pickPhoto(context, widget.p.id);
-    if (path != null) { setState(() => n[key] = path); save(); }
+    if (path != null) {
+      setState(() {
+        final l = imgList(n[key]);
+        l.add(path);
+        n[key] = l;
+      });
+      save();
+    }
+  }
+
+  Future<void> viewImg(Map n, String key, String path) async {
+    final del = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: InteractiveViewer(child: Image.file(File(path), errorBuilder: (_, __, ___) => const Padding(padding: EdgeInsets.all(30), child: Icon(Icons.broken_image, size: 60))))),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            TextButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Icon(Icons.delete_outline), label: const Text('حذف الصورة')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إغلاق')),
+          ]),
+        ]),
+      ),
+    );
+    if (del == true) {
+      setState(() {
+        final l = imgList(n[key]);
+        l.remove(path);
+        n[key] = l;
+      });
+      save();
+    }
+  }
+
+  Widget vthumb(Map n, String key, String path, String label) => Padding(
+        padding: const EdgeInsets.only(left: 8, bottom: 6),
+        child: Column(children: [
+          InkWell(
+            onTap: () => viewImg(n, key, path),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.file(File(path), width: 90, height: 90, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 90, height: 90, child: Icon(Icons.broken_image))),
+            ),
+          ),
+          Text(label, style: const TextStyle(fontSize: 12)),
+        ]),
+      );
+
+  Future<void> exportPdf(bool images, bool share) async {
+    try {
+      final bytes = await buildVisitPdf(widget.p, v, images);
+      final name = 'visit_${widget.p.id}_${'${v['date']}'.replaceAll('/', '-')}${images ? '' : '_text'}';
+      if (share) {
+        await Printing.sharePdf(bytes: bytes, filename: '$name.pdf');
+      } else {
+        await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+      }
+    } catch (e) {
+      if (mounted) snack(context, 'تعذر إنشاء PDF: $e');
+    }
+  }
+
+  Future<void> exportMenu() async {
+    final r = await showModalBottomSheet<int>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.share), title: const Text('إرسال PDF بالصور'), onTap: () => Navigator.pop(context, 1)),
+          ListTile(leading: const Icon(Icons.share_outlined), title: const Text('إرسال PDF بدون صور (أخف)'), onTap: () => Navigator.pop(context, 2)),
+          ListTile(leading: const Icon(Icons.print), title: const Text('طباعة بالصور'), onTap: () => Navigator.pop(context, 3)),
+          ListTile(leading: const Icon(Icons.print_outlined), title: const Text('طباعة بدون صور'), onTap: () => Navigator.pop(context, 4)),
+        ]),
+      ),
+    );
+    if (r == null) return;
+    await exportPdf(r == 1 || r == 3, r <= 2);
   }
 
   Future<void> mic() async {
@@ -1189,11 +1422,17 @@ class _VisitS extends State<VisitScreen> {
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${n['t']}', style: const TextStyle(fontSize: 15)),
-            if (n['b'] != null || n['a'] != null)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [thumb(context, n['b'] as String?, 'قبل'), thumb(context, n['a'] as String?, 'بعد')])),
+            if (imgList(n['b']).isNotEmpty || imgList(n['a']).isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(children: [
+                  for (final x in imgList(n['b'])) vthumb(n, 'b', x, 'قبل'),
+                  for (final x in imgList(n['a'])) vthumb(n, 'a', x, 'بعد'),
+                ]),
+              ),
             Wrap(spacing: 4, children: [
-              TextButton.icon(onPressed: () => photo(n, 'b'), icon: const Icon(Icons.photo_camera, size: 18), label: Text(n['b'] == null ? 'صورة قبل' : 'تغيير قبل')),
-              if (review) TextButton.icon(onPressed: () => photo(n, 'a'), icon: const Icon(Icons.photo_camera_back, size: 18), label: Text(n['a'] == null ? 'صورة بعد' : 'تغيير بعد')),
+              TextButton.icon(onPressed: () => photo(n, 'b'), icon: const Icon(Icons.add_a_photo, size: 18), label: Text(imgList(n['b']).isEmpty ? 'صورة قبل' : '+ صورة قبل')),
+              if (review) TextButton.icon(onPressed: () => photo(n, 'a'), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: Text(imgList(n['a']).isEmpty ? 'صورة بعد' : '+ صورة بعد')),
             ]),
             Row(children: [
               if (review) statusBox(n['s'] as bool?, (s) { setState(() => n['s'] = s); save(); }),
@@ -1209,7 +1448,7 @@ class _VisitS extends State<VisitScreen> {
     final carried = notes.where((n) => n['c'] == true).toList();
     final fresh = notes.where((n) => n['c'] != true).toList();
     return Scaffold(
-      appBar: AppBar(title: Text('مرور ${v['date']}')),
+      appBar: AppBar(title: Text('مرور ${v['date']}'), actions: [IconButton(icon: const Icon(Icons.picture_as_pdf), tooltip: 'ملخص المرور PDF', onPressed: exportMenu)]),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         ListTile(leading: const Icon(Icons.event), title: Text('التاريخ: ${v['date']}'), trailing: const Icon(Icons.edit), onTap: pickDate),
         title('مراجعة توزيع الشغل'),
@@ -1800,14 +2039,25 @@ class _DocsS extends State<DocsTab> {
     if (r == null) return;
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory('${base.path}/p_${widget.p.id}/docs')..createSync(recursive: true);
+    final pdfNames = <String>[];
     for (final x in r.files) {
       if (x.path == null) continue;
       final to = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_${x.name}';
       await File(x.path!).copy(to);
-      docs.add({'cat': kind[0], 'sub': kind[1], 'name': x.name, 'path': to, 'date': today()});
+      final d = <String, dynamic>{'cat': kind[0], 'sub': kind[1], 'name': x.name, 'path': to, 'date': today()};
+      docs.add(d);
+      save();
+      if (canImport(d)) {
+        await importDoc(d);
+      } else if (ext(d) == 'pdf' && (kind[0] == 'مقايسة' || kind[0] == 'مذكرة استحداث')) {
+        pdfNames.add(x.name);
+      }
     }
     save();
     if (mounted) setState(() {});
+    if (pdfNames.isNotEmpty && mounted) {
+      await msg(context, 'الملف PDF اتحفظ وبيتفتح للعرض، لكن التطبيق ما بيقراش بنوده (مفيش ذكاء اصطناعي جواه). ابعت الـ PDF لـ Claude في المحادثة وهيرجّعلك ملف JSON، ارفعه هنا بنفس النوع وهتتدمج البنود تلقائيًا.');
+    }
   }
 
   String ext(Map<String, dynamic> d) => '${d['path']}'.split('.').last.toLowerCase();
@@ -1889,7 +2139,7 @@ class _DocsS extends State<DocsTab> {
               for (final k in ['أصلي', 'استحداث', 'تجاوز', 'إلغاء'])
                 Chip(label: Text('$k ${cnt[k] ?? 0}', style: const TextStyle(fontSize: 12, color: Colors.white)), backgroundColor: tagColor(k), visualDensity: VisualDensity.compact),
             ]),
-            const Text('استورد ملف المقايسة ومذكرات الاستحداث/التجاوز/الإلغاء (Excel أو JSON) من القايمة تحت، وهتتدمج وتتصنف تلقائيًا.', style: _small),
+            const Text('ارفع المقايسة ومذكرات الاستحداث/التجاوز/الإلغاء (Excel أو JSON) وهتتدمج وتتصنف تلقائيًا فور الرفع. الـ PDF ابعته لـ Claude يحوّله لـ JSON الأول.', style: _small),
             Row(children: [
               OutlinedButton.icon(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => BoqViewScreen(widget.p))), icon: const Icon(Icons.table_rows), label: const Text('عرض')),
               const SizedBox(width: 8),
@@ -2221,504 +2471,4 @@ class _DxfVS extends State<DxfViewScreen> {
       );
 }
 
-// ======================= الحماية والتفعيل والنسخ الاحتياطي =======================
-const kPin = '123456';
-const kOwnerPhone = '201027488896';
-const kSecret = 'x8ayhsA0jfnxpM2nSyAiUpTB66fBvRUY';
-const kTrialDays = 7;
-
-enum LicSt { active, trial, expired }
-
-class Lic {
-  final LicSt st;
-  final int left;
-  final String id;
-  const Lic(this.st, this.left, this.id);
-}
-
-String cleanId(String s) => s.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
-
-String groupId(String s) {
-  final c = cleanId(s);
-  return [for (var i = 0; i < c.length; i += 4) c.substring(i, math.min(i + 4, c.length))].join('-');
-}
-
-String actCode(String id) {
-  final h = Hmac(sha256, utf8.encode(kSecret)).convert(utf8.encode(cleanId(id))).toString().toUpperCase();
-  return '${h.substring(0, 4)}-${h.substring(4, 8)}-${h.substring(8, 12)}';
-}
-
-Future<String> deviceId() async {
-  final saved = prefs.getString('dev_id');
-  if (saved != null && saved.length >= 8) return saved;
-  var id = '';
-  try {
-    id = cleanId(await AndroidId().getId() ?? '');
-  } catch (_) {}
-  if (id.length < 8) {
-    final r = math.Random.secure();
-    id = List.generate(16, (_) => '0123456789ABCDEF'[r.nextInt(16)]).join();
-  }
-  await prefs.setString('dev_id', id);
-  return id;
-}
-
-Future<Lic> checkLic() async {
-  final id = await deviceId();
-  final act = prefs.getString('lic_act');
-  if (act != null && cleanId(act) == cleanId(actCode(id))) return Lic(LicSt.active, 0, id);
-  final now = DateTime.now().millisecondsSinceEpoch;
-  final seen = prefs.getInt('lic_seen') ?? 0;
-  var start = prefs.getInt('lic_start');
-  if (start == null) {
-    start = now;
-    await prefs.setInt('lic_start', now);
-  }
-  final eff = math.max(now, seen);
-  if (eff > seen) await prefs.setInt('lic_seen', eff);
-  final used = ((eff - start) / 86400000).floor();
-  final left = kTrialDays - used;
-  return Lic(left > 0 ? LicSt.trial : LicSt.expired, left > 0 ? left : 0, id);
-}
-
-Future<bool> tryActivate(String id, String code) async {
-  if (code.trim().isNotEmpty && cleanId(code) == cleanId(actCode(id))) {
-    await prefs.setString('lic_act', code.trim());
-    return true;
-  }
-  return false;
-}
-
-Future<void> askActivation(BuildContext c, String id) async {
-  final text = 'السلام عليكم م/ جمال غنيمي،\nأرغب في تفعيل تطبيق "مساعد مهندس كهرباء".\nرقم الجهاز: ${groupId(id)}';
-  final uri = Uri.parse('https://wa.me/$kOwnerPhone?text=${Uri.encodeComponent(text)}');
-  try {
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && c.mounted) snack(c, 'ما قدرتش أفتح واتساب. ابعت رقم الجهاز على 01027488896');
-  } catch (_) {
-    if (c.mounted) snack(c, 'ما قدرتش أفتح واتساب. ابعت رقم الجهاز على 01027488896');
-  }
-}
-
-class Gate extends StatefulWidget {
-  const Gate({super.key});
-  @override
-  State<Gate> createState() => _GateS();
-}
-
-class _GateS extends State<Gate> {
-  bool pin = false;
-  Lic? lic;
-
-  Future<void> _check() async {
-    final l = await checkLic();
-    if (mounted) setState(() => lic = l);
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    if (!pin) return WelcomePage(onOk: () { setState(() => pin = true); _check(); });
-    final l = lic;
-    if (l == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (l.st == LicSt.expired) return LockPage(l.id, onDone: _check);
-    return Home(lic: l);
-  }
-}
-
-class WelcomePage extends StatefulWidget {
-  final VoidCallback onOk;
-  const WelcomePage({super.key, required this.onOk});
-  @override
-  State<WelcomePage> createState() => _WelcomeS();
-}
-
-class _WelcomeS extends State<WelcomePage> {
-  final t = TextEditingController();
-  String err = '';
-
-  void go() {
-    if (t.text.trim() == kPin) {
-      widget.onOk();
-    } else {
-      setState(() => err = 'رقم السر غير صحيح');
-      t.clear();
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final p = Theme.of(c).colorScheme.primary;
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p, p.withOpacity(.75)])),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(children: [
-                Container(width: 90, height: 90, decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(24)), child: const Center(child: Text('⚡', style: TextStyle(fontSize: 48)))),
-                const SizedBox(height: 16),
-                const Text('مساعد مهندس كهرباء', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                const Text('حصر • مقايسات • متابعة • صرف • مستندات', style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: 22),
-                const Text('مرحبًا بك', style: TextStyle(color: Colors.white, fontSize: 20)),
-                const SizedBox(height: 4),
-                const Text('نسخة تجريبية 7 أيام', style: TextStyle(color: Colors.amber)),
-                const SizedBox(height: 22),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(children: [
-                      const Text('اكتب رقم السر للدخول', style: bold),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: t,
-                        obscureText: true,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        onSubmitted: (_) => go(),
-                        decoration: dec('رقم السر'),
-                      ),
-                      if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(err, style: const TextStyle(color: Colors.red))),
-                      const SizedBox(height: 10),
-                      SizedBox(width: double.infinity, child: FilledButton(onPressed: go, child: const Text('دخول'))),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text('تطوير: م/ جمال غنيمي', style: TextStyle(color: Colors.white70)),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class LockPage extends StatefulWidget {
-  final String id;
-  final VoidCallback onDone;
-  const LockPage(this.id, {super.key, required this.onDone});
-  @override
-  State<LockPage> createState() => _LockS();
-}
-
-class _LockS extends State<LockPage> {
-  final t = TextEditingController();
-  String err = '';
-
-  Future<void> go() async {
-    if (await tryActivate(widget.id, t.text)) {
-      widget.onDone();
-    } else {
-      setState(() => err = 'كود التفعيل غير صحيح');
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        appBar: AppBar(title: const Text('انتهت الفترة التجريبية')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          const SizedBox(height: 10),
-          const Icon(Icons.lock_clock, size: 72, color: Colors.orange),
-          const SizedBox(height: 10),
-          const Text('انتهت مدة التجربة (7 أيام). للاستمرار اطلب التفعيل من مالك البرنامج م/ جمال غنيمي.', textAlign: TextAlign.center, style: bold),
-          const SizedBox(height: 18),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(children: [
-                const Text('رقم جهازك', style: _small),
-                SelectableText(groupId(widget.id), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                TextButton.icon(
-                  onPressed: () { Clipboard.setData(ClipboardData(text: groupId(widget.id))); snack(c, 'اتنسخ رقم الجهاز'); },
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('نسخ'),
-                ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(onPressed: () => askActivation(c, widget.id), icon: const Icon(Icons.chat), label: const Text('طلب التفعيل عبر واتساب')),
-          const SizedBox(height: 22),
-          const Text('عندك كود تفعيل؟', style: bold),
-          const SizedBox(height: 8),
-          TextField(controller: t, textCapitalization: TextCapitalization.characters, decoration: dec('كود التفعيل (XXXX-XXXX-XXXX)')),
-          if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.red)),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: go, child: const Text('تفعيل')),
-        ]),
-      );
-}
-
-Future<void> aboutDlg(BuildContext c, Lic? l) async {
-  final id = l?.id ?? await deviceId();
-  final code = TextEditingController();
-  final active = l != null && l.st == LicSt.active;
-  if (!c.mounted) return;
-  await showDialog(
-    context: c,
-    builder: (ctx) => AlertDialog(
-      title: const Text('عن التطبيق'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('مساعد مهندس كهرباء\nالمالك: م/ جمال غنيمي'),
-          const SizedBox(height: 8),
-          Text(active ? 'الحالة: مفعّل ✅' : 'الحالة: نسخة تجريبية - متبقي ${l?.left ?? 0} يوم'),
-          const SizedBox(height: 8),
-          SelectableText('رقم الجهاز: ${groupId(id)}'),
-          if (!active) ...[const SizedBox(height: 8), TextField(controller: code, decoration: dec('كود التفعيل'))],
-        ]),
-      ),
-      actions: [
-        if (!active) TextButton(onPressed: () => askActivation(c, id), child: const Text('طلب التفعيل')),
-        if (!active)
-          FilledButton(
-            onPressed: () async {
-              if (await tryActivate(id, code.text)) {
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (c.mounted) snack(c, 'تم التفعيل. أعد فتح التطبيق');
-              } else if (ctx.mounted) {
-                snack(ctx, 'كود التفعيل غير صحيح');
-              }
-            },
-            child: const Text('تفعيل'),
-          ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
-      ],
-    ),
-  );
-}
-
-List<Widget> homeActions(BuildContext c, Lic? lic, VoidCallback refresh) => [
-      if (lic != null)
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Chip(label: Text(lic.st == LicSt.active ? 'مفعّل' : 'تجريبي: ${lic.left} يوم', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact),
-          ),
-        ),
-      PopupMenuButton<String>(
-        onSelected: (v) async {
-          if (v == 'exp') await exportBackup(c);
-          if (v == 'imp') { await importBackup(c); refresh(); }
-          if (v == 'dic') await voiceDict(c);
-          if (v == 'about') await aboutDlg(c, lic);
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'exp', child: Text('نسخة احتياطية (تصدير)')),
-          PopupMenuItem(value: 'imp', child: Text('استيراد نسخة احتياطية')),
-          PopupMenuItem(value: 'dic', child: Text('قاموس تصحيح الصوت')),
-          PopupMenuItem(value: 'about', child: Text('عن التطبيق / التفعيل')),
-        ],
-      ),
-    ];
-
-bool _skipKey(String k) => k.startsWith('lic_') || k == 'dev_id';
-
-Future<void> exportBackup(BuildContext c) async {
-  try {
-    final base = await getApplicationDocumentsDirectory();
-    final data = <String, dynamic>{};
-    for (final k in prefs.getKeys()) {
-      if (_skipKey(k)) continue;
-      final v = prefs.get(k);
-      if (v is String) {
-        data[k] = {'t': 's', 'v': v.replaceAll(base.path, '@DOCS@')};
-      } else if (v is List) {
-        data[k] = {'t': 'l', 'v': v.map((e) => '$e'.replaceAll(base.path, '@DOCS@')).toList()};
-      }
-    }
-    final a = Archive();
-    final pj = utf8.encode(jsonEncode({'v': 1, 'at': DateTime.now().toIso8601String(), 'prefs': data}));
-    a.addFile(ArchiveFile('prefs.json', pj.length, pj));
-    var n = 0;
-    for (final f in base.listSync(recursive: true)) {
-      if (f is! File) continue;
-      final rel = f.path.substring(base.path.length + 1);
-      final b = f.readAsBytesSync();
-      a.addFile(ArchiveFile('files/$rel', b.length, b));
-      n++;
-    }
-    final out = ZipEncoder().encode(a)!;
-    final tmp = await getTemporaryDirectory();
-    final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r'[^0-9]'), '');
-    final f = File('${tmp.path}/electric_backup_$stamp.zip');
-    await f.writeAsBytes(out);
-    await Share.shareXFiles([XFile(f.path)], text: 'نسخة احتياطية - مساعد مهندس كهرباء ($n ملف)');
-  } catch (e) {
-    if (c.mounted) await msg(c, 'تعذّر إنشاء النسخة الاحتياطية: $e');
-  }
-}
-
-Future<int?> ask3(BuildContext c, String title, String body) => showDialog<int>(
-      context: c,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, 2), child: const Text('استبدال')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, 1), child: const Text('دمج')),
-        ],
-      ),
-    );
-
-Map<String, dynamic> _mergeItem(Map a, Map b) {
-  final m = Map<String, dynamic>.from(a);
-  if (m['s'] == null && b['s'] != null) m['s'] = b['s'];
-  for (final k in ['b', 'a']) {
-    if (m[k] == null && b[k] != null) m[k] = b[k];
-  }
-  return m;
-}
-
-List _mergeByText(List a, List b) {
-  final out = a.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  for (final x in b) {
-    final i = out.indexWhere((y) => '${y['t']}' == '${(x as Map)['t']}');
-    if (i < 0) {
-      out.add(Map<String, dynamic>.from(x));
-    } else {
-      out[i] = _mergeItem(out[i], x);
-    }
-  }
-  return out;
-}
-
-List mergeList(String k, List a, List b) {
-  final out = List.of(a);
-  for (final x in b) {
-    if (k.startsWith('visits_') && x is Map) {
-      final i = out.indexWhere((y) => y is Map && '${y['date']}' == '${x['date']}');
-      if (i < 0) {
-        out.add(x);
-      } else {
-        final y = Map<String, dynamic>.from(out[i] as Map);
-        y['notes'] = _mergeByText((y['notes'] as List?) ?? [], (x['notes'] as List?) ?? []);
-        y['dist'] = _mergeByText((y['dist'] as List?) ?? [], (x['dist'] as List?) ?? []);
-        out[i] = y;
-      }
-    } else if (x is Map && x['id'] != null) {
-      if (!out.any((y) => y is Map && y['id'] == x['id'])) out.add(x);
-    } else if (!out.any((y) => jsonEncode(y) == jsonEncode(x))) {
-      out.add(x);
-    }
-  }
-  if (k.startsWith('visits_')) out.sort((p, q) => '${q['date']}'.compareTo('${p['date']}'));
-  return out;
-}
-
-String mergeVal(String k, String cur, String inc) {
-  try {
-    if (k == 'status') return cur;
-    final a = jsonDecode(cur), b = jsonDecode(inc);
-    if (a is List && b is List) return jsonEncode(mergeList(k, a, b));
-    if (a is Map && b is Map) {
-      final m = Map<String, dynamic>.from(a);
-      b.forEach((kk, vv) { m.putIfAbsent('$kk', () => vv); });
-      return jsonEncode(m);
-    }
-  } catch (_) {}
-  return cur.isEmpty ? inc : cur;
-}
-
-Future<void> importBackup(BuildContext c) async {
-  try {
-    final r = await FilePicker.platform.pickFiles(type: FileType.any);
-    final path = r?.files.single.path;
-    if (path == null) return;
-    final z = ZipDecoder().decodeBytes(await File(path).readAsBytes());
-    final pf = z.findFile('prefs.json');
-    if (pf == null) throw 'الملف مش نسخة احتياطية من التطبيق';
-    if (!c.mounted) return;
-    final mode = await ask3(c, 'استيراد نسخة احتياطية', 'دمج: يضيف الجديد بس ويحافظ على بياناتك الحالية.\nاستبدال: يحل بيانات النسخة محل بيانات الجهاز.');
-    if (mode == null) return;
-    final base = await getApplicationDocumentsDirectory();
-    final inc = (jsonDecode(utf8.decode(pf.content as List<int>)) as Map)['prefs'] as Map;
-    for (final f in z.files) {
-      if (!f.isFile || !f.name.startsWith('files/')) continue;
-      final out = File('${base.path}/${f.name.substring(6)}');
-      out.parent.createSync(recursive: true);
-      out.writeAsBytesSync(f.content as List<int>);
-    }
-    if (mode == 2) {
-      for (final k in prefs.getKeys().toList()) {
-        if (!_skipKey(k)) await prefs.remove(k);
-      }
-    }
-    for (final k in inc.keys.cast<String>()) {
-      final e = inc[k] as Map;
-      if (e['t'] == 'l') {
-        final l = (e['v'] as List).map((x) => '$x'.replaceAll('@DOCS@', base.path)).toList();
-        final cur = prefs.getStringList(k);
-        if (cur != null) {
-          for (final x in l) { if (!cur.contains(x)) cur.add(x); }
-          await prefs.setStringList(k, cur);
-        } else {
-          await prefs.setStringList(k, l);
-        }
-      } else {
-        final v = '${e['v']}'.replaceAll('@DOCS@', base.path);
-        final cur = prefs.getString(k);
-        await prefs.setString(k, cur != null ? mergeVal(k, cur, v) : v);
-      }
-    }
-    await loadStatus();
-    if (c.mounted) snack(c, 'تم استيراد النسخة الاحتياطية. افتح المدارس من جديد لو مش ظاهرة');
-  } catch (e) {
-    if (c.mounted) await msg(c, 'تعذّر الاستيراد: $e');
-  }
-}
-
-Future<void> voiceDict(BuildContext c) async {
-  var m = <String, dynamic>{};
-  try {
-    m = Map<String, dynamic>.from(jsonDecode(prefs.getString('voice_fix') ?? '{}'));
-  } catch (_) {}
-  final a = TextEditingController(), b = TextEditingController();
-  await showDialog(
-    context: c,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => AlertDialog(
-        title: const Text('قاموس تصحيح الصوت'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('لو التطبيق بيكتب كلمة غلط باستمرار، اكتبها هنا وهيصححها تلقائيًا.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 6),
-            TextField(controller: a, decoration: dec('اللي بيكتبه غلط')),
-            const SizedBox(height: 6),
-            TextField(controller: b, decoration: dec('الصح')),
-            const SizedBox(height: 6),
-            FilledButton(
-              onPressed: () {
-                final k = a.text.trim();
-                if (k.isEmpty) return;
-                m[k] = b.text.trim();
-                prefs.setString('voice_fix', jsonEncode(m));
-                a.clear();
-                b.clear();
-                set(() {});
-              },
-              child: const Text('إضافة'),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, children: [
-                for (final e in m.entries.toList())
-                  ListTile(
-                    dense: true,
-                    title: Text('${e.key}  ←  ${e.value}'),
-                    trailing: IconButton(icon: const Icon(Icons.close), onPressed: () { m.remove(e.key); prefs.setString('voice_fix', jsonEncode(m)); set(() {}); }),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('تم'))],
-      ),
-    ),
-  );
-}
+// =====================
