@@ -74,11 +74,180 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'مساعد مهندس كهرباء',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(useMaterial3: true, colorSchemeSeed: const Color(0xFF0A4D9C)),
+        theme: ThemeData(
+          useMaterial3: true,
+          scaffoldBackgroundColor: kPaper,
+          colorScheme: ColorScheme.fromSeed(seedColor: kInk).copyWith(primary: kInk, onPrimary: Colors.white, secondary: kYel, onSecondary: kInk, secondaryContainer: kHead, onSecondaryContainer: kInk),
+        ),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
         home: const Gate(),
       );
 }
+
+// ======================= تصميم (ب) =======================
+const kInk = Color(0xFF1C1F26);
+const kPaper = Color(0xFFF6F4EF);
+const kHead = Color(0xFFFFEFC2);
+const kYel = Color(0xFFFFC93C);
+const kMute = Color(0xFF5B6170);
+const kLine = Color(0xFFE7E3D8);
+const kCallNo = '01125095956';
+const kWaNo = '01027488896';
+// اسم حزمة تطبيق اعتمادات أعمال الكهرباء (يتحدد لما يتبعت)
+const kApprovalsPkg = '';
+
+Future<void> openUrlExt(String u) async {
+  try {
+    await launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}
+
+Widget iconBox(Widget child, Color bg, double s) => Container(
+      width: s,
+      height: s,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(s * .3)),
+      child: Center(child: child),
+    );
+
+Widget contactBox(IconData i, String n, VoidCallback f) => Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: f,
+        child: SizedBox(
+          height: 56,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(i, size: 20, color: const Color(0xFF14532D)),
+            const SizedBox(width: 8),
+            Directionality(textDirection: TextDirection.ltr, child: Text(n, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk))),
+          ]),
+        ),
+      ),
+    );
+
+class Hdr extends StatelessWidget {
+  final String title, sub;
+  final IconData icon;
+  final bool back;
+  final Widget? trailing;
+  const Hdr(this.title, this.sub, this.icon, {super.key, this.back = true, this.trailing});
+  @override
+  Widget build(BuildContext c) {
+    final top = MediaQuery.of(c).padding.top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, top + 14, 20, 18),
+      decoration: const BoxDecoration(color: kHead, borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
+      child: Row(children: [
+        if (back)
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.maybePop(c),
+              child: const SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_forward_rounded, color: kInk)),
+            ),
+          )
+        else
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.bolt, color: kYel, size: 26),
+          ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, height: 1.3)),
+            const SizedBox(height: 2),
+            Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF5B4A12))),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        trailing ?? Container(width: 44, height: 44, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: Icon(icon, color: kInk)),
+      ]),
+    );
+  }
+}
+
+class DashCard extends StatelessWidget {
+  final Widget icon;
+  final String title, sub;
+  final Color bg;
+  final VoidCallback onTap;
+  const DashCard(this.icon, this.title, this.sub, this.bg, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext c) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(children: [
+              iconBox(icon, bg, 68),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: kInk)),
+                  const SizedBox(height: 3),
+                  Text(sub, style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute)),
+                ]),
+              ),
+              Container(width: 36, height: 36, decoration: const BoxDecoration(color: kPaper, shape: BoxShape.circle), child: const Icon(Icons.chevron_left, color: kInk)),
+            ]),
+          ),
+        ),
+      );
+}
+
+class SchoolTile extends StatelessWidget {
+  final IconData icon;
+  final String title, sub;
+  final Color bg, fg;
+  final VoidCallback onTap;
+  const SchoolTile(this.icon, this.title, this.sub, this.bg, this.fg, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext c) => Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              iconBox(Icon(icon, size: 32, color: fg), bg, 60),
+              const SizedBox(height: 12),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk, height: 1.35)),
+              const SizedBox(height: 3),
+              Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: kMute)),
+            ]),
+          ),
+        ),
+      );
+}
+
+Future<void> devDlg(BuildContext c, Lic? lic) => showDialog(
+      context: c,
+      builder: (ctx) => AlertDialog(
+        title: const Text('عن المطور'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('م / جمال غنيمي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const Text('ملاذ للبرمجيات', style: TextStyle(color: kMute)),
+          const SizedBox(height: 14),
+          contactBox(Icons.phone_outlined, kCallNo, () => openUrlExt('tel:$kCallNo')),
+          const SizedBox(height: 8),
+          contactBox(Icons.chat_outlined, '$kWaNo  (واتساب)', () => openUrlExt('https://wa.me/$kOwnerPhone')),
+        ]),
+        actions: [
+          TextButton(onPressed: () { Navigator.pop(ctx); aboutDlg(c, lic); }, child: const Text('التفعيل والترخيص')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+        ],
+      ),
+    );
 
 class Home extends StatefulWidget {
   final Lic? lic;
@@ -88,29 +257,149 @@ class Home extends StatefulWidget {
 }
 
 class _HomeS extends State<Home> {
-  Future<void> _import(bool excel) async {
-    final r = await FilePicker.platform.pickFiles(type: excel ? FileType.custom : FileType.any, allowedExtensions: excel ? ['xlsx'] : null);
+  void _go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) { if (mounted) setState(() {}); });
+
+  Future<void> _approvals() async {
+    if (kApprovalsPkg.isEmpty) {
+      await msg(context, 'ربط الخامات المعتمدة بتطبيق اعتمادات أعمال الكهرباء هيتفعّل بمجرد تحديد اسم حزمة التطبيق.');
+    }
+  }
+
+  Widget _menu(Lic? lic) => PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, color: kInk),
+        onSelected: (v) async {
+          if (v == 'exp') await exportBackup(context);
+          if (v == 'imp') { await importBackup(context); if (mounted) setState(() {}); }
+          if (v == 'dic') await voiceDict(context);
+          if (v == 'about') await aboutDlg(context, lic);
+        },
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'exp', child: Text('نسخة احتياطية (تصدير)')),
+          PopupMenuItem(value: 'imp', child: Text('استيراد نسخة احتياطية')),
+          PopupMenuItem(value: 'dic', child: Text('قاموس تصحيح الصوت')),
+          PopupMenuItem(value: 'about', child: Text('عن التطبيق / التفعيل')),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext c) {
+    final l = widget.lic;
+    final trial = (l != null && l.st != LicSt.active) ? ' • تجريبي: ${l.left} يوم' : '';
+    return Scaffold(
+      backgroundColor: kPaper,
+      body: Column(children: [
+        Hdr('مساعد مهندس كهرباء', 'اختار القسم اللي عايز تشتغل عليه$trial', Icons.bolt, back: false, trailing: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: _menu(l))),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), children: [
+            DashCard(const Icon(Icons.school_outlined, size: 36, color: Color(0xFF7A5600)), 'مدارسي', 'إنشاء • صيانة • إزالة • تحديث الموقف التنفيذي', const Color(0xFFFFF1C2), () => _go(const SchoolsScr())),
+            const SizedBox(height: 14),
+            DashCard(
+              const SizedBox(
+                width: 40,
+                height: 40,
+                child: Stack(children: [
+                  Align(alignment: Alignment.center, child: Icon(Icons.calculate_outlined, size: 34, color: Color(0xFF1E3A8A))),
+                  Positioned(bottom: 0, left: 0, child: Icon(Icons.edit, size: 16, color: Color(0xFF1E3A8A))),
+                ]),
+              ),
+              'قايمة أسعار الهيئة',
+              'بنود وأسعار الهيئة للبحث والمراجعة',
+              const Color(0xFFDCE7FF),
+              () => _go(const PriceListScr()),
+            ),
+            const SizedBox(height: 14),
+            DashCard(const Icon(Icons.electrical_services_outlined, size: 36, color: Color(0xFF14532D)), 'الخامات المعتمدة', 'مرتبطة بتطبيق اعتمادات أعمال الكهرباء', const Color(0xFFD8F2E2), _approvals),
+          ]),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => devDlg(c, l),
+                icon: const Icon(Icons.info_outline, size: 18),
+                label: const Text('عن المطور'),
+                style: OutlinedButton.styleFrom(foregroundColor: kInk, backgroundColor: Colors.white, side: const BorderSide(color: kLine), shape: const StadiumBorder()),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class SchoolsScr extends StatefulWidget {
+  const SchoolsScr({super.key});
+  @override
+  State<SchoolsScr> createState() => _SchoolsS();
+}
+
+class _SchoolsS extends State<SchoolsScr> {
+  String _n(String t) => '${projs.where((p) => p.type == t).length} مدرسة';
+  void _go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) { if (mounted) setState(() {}); });
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        backgroundColor: kPaper,
+        body: Column(children: [
+          const Hdr('مدارسي', 'اختار نوع المدارس', Icons.school_outlined),
+          if (projs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+                child: const Text('لسه مفيش مدارس. ابدأ بـ «تحديث الموقف التنفيذي» علشان تستورد ملف الموقف.', style: TextStyle(color: kMute, height: 1.6)),
+              ),
+            ),
+          Expanded(
+            child: GridView.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              childAspectRatio: .95,
+              padding: const EdgeInsets.all(20),
+              children: [
+                SchoolTile(Icons.domain, 'مدارس الإنشاء', _n('إنشاء'), const Color(0xFFDCE7FF), const Color(0xFF1E3A8A), () => _go(const ListScr('إنشاء'))),
+                SchoolTile(Icons.build_outlined, 'مدارس الصيانة', _n('صيانة'), const Color(0xFFFFF1C2), const Color(0xFF7A5600), () => _go(const ListScr('صيانة'))),
+                SchoolTile(Icons.delete_outline, 'مدارس الإزالة', _n('إزالة'), const Color(0xFFFADCDC), const Color(0xFF9A1F1F), () => _go(const ListScr('إزالة'))),
+                SchoolTile(Icons.sync, 'تحديث الموقف التنفيذي', 'استيراد الملفات', const Color(0xFFD8F2E2), const Color(0xFF14532D), () => _go(const UpdateScr())),
+              ],
+            ),
+          ),
+        ]),
+      );
+}
+
+class UpdateScr extends StatefulWidget {
+  const UpdateScr({super.key});
+  @override
+  State<UpdateScr> createState() => _UpdateS();
+}
+
+class _UpdateS extends State<UpdateScr> {
+  Future<void> _import(String k) async {
+    final r = await FilePicker.platform.pickFiles(type: (k == 'xlsx' || k == 'pdf') ? FileType.custom : FileType.any, allowedExtensions: k == 'xlsx' ? ['xlsx'] : (k == 'pdf' ? ['pdf'] : null));
     final path = r?.files.single.path;
     if (path == null) return;
     try {
-      if (path.toLowerCase().endsWith('.pdf')) {
+      if (k == 'pdf' || path.toLowerCase().endsWith('.pdf')) {
         if (mounted) await msg(context, 'ملف PDF الممسوح ضوئيًا لازم يتحول لملف بيانات الأول. ابعته للمساعد (Claude) وهو يرجعلك ملف JSON، وبعدين اختاره من هنا.');
         return;
       }
-      String s;
-      if (excel) {
+      if (k == 'xlsx') {
         final l = toProjs(await readXlsx(path));
         if (l.isEmpty) throw 'empty';
-        s = jsonEncode(l);
+        await prefs.setString('status', jsonEncode(l));
+        await loadStatus();
+        if (mounted) { setState(() {}); snack(context, 'تم تحديث الموقف التنفيذي: ${projs.length} مدرسة'); }
       } else {
         await _applyJson(await File(path).readAsString());
-        return;
       }
-      await prefs.setString('status', s);
-      await loadStatus();
-      if (mounted) { setState(() {}); snack(context, 'تم تحديث الموقف التنفيذي: ${projs.length} مدرسة'); }
     } catch (e) {
-      if (mounted) await msg(context, excel ? 'ما قدرتش أقرأ جدول الموقف التنفيذي من ملف Excel. تأكد إن فيه عناوين الأعمدة (المدرسة، الرقم التعريفي...).' : (e is String && e != 'bad' ? e : 'الملف غير صالح، لازم يكون ملف بيانات الموقف التنفيذي (JSON).'));
+      if (mounted) await msg(context, k == 'xlsx' ? 'ما قدرتش أقرأ جدول الموقف التنفيذي من ملف Excel. تأكد إن فيه عناوين الأعمدة (المدرسة، الرقم التعريفي...).' : (e is String && e != 'bad' ? e : 'الملف غير صالح، لازم يكون ملف بيانات الموقف التنفيذي (JSON).'));
     }
   }
 
@@ -158,52 +447,337 @@ class _HomeS extends State<Home> {
     }
   }
 
-  Widget _pick() => Column(children: [
-        FilledButton.icon(onPressed: () => _import(true), icon: const Icon(Icons.table_chart), label: const Text('ملف Excel (.xlsx)')),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: () => _import(false), icon: const Icon(Icons.picture_as_pdf), label: const Text('ملف PDF (بعد تحويله لبيانات)')),
-        const SizedBox(height: 8),
-        TextButton.icon(onPressed: _paste, icon: const Icon(Icons.content_paste), label: const Text('لصق بيانات JSON (لو الملف مش بيظهر)')),
-      ]);
+  Widget _row(BuildContext ctx, String k, String name, String hint) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.pop(ctx, k),
+            child: SizedBox(
+              height: 60,
+              child: Row(children: [
+                const SizedBox(width: 16),
+                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFFFFF1C2), 40),
+                const SizedBox(width: 12),
+                Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk))),
+                Directionality(textDirection: TextDirection.ltr, child: Text(hint, style: const TextStyle(fontSize: 13, color: kMute))),
+                const SizedBox(width: 16),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _sheet() async {
+    final k = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD5D8DF), borderRadius: BorderRadius.circular(3)))),
+            const SizedBox(height: 14),
+            const Text('اختار نوع الملف', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kInk)),
+            const SizedBox(height: 12),
+            _row(ctx, 'xlsx', 'ملف إكسل', '.xlsx'),
+            _row(ctx, 'pdf', 'ملف PDF', '.pdf'),
+            _row(ctx, 'json', 'ملف JSON', '.json'),
+            TextButton.icon(onPressed: () => Navigator.pop(ctx, 'paste'), icon: const Icon(Icons.content_paste), label: const Text('لصق بيانات JSON يدويًا')),
+          ]),
+        ),
+      ),
+    );
+    if (k == null) return;
+    if (k == 'paste') {
+      await _paste();
+    } else {
+      await _import(k);
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) => Scaffold(
+        backgroundColor: kPaper,
+        body: Column(children: [
+          const Hdr('تحديث الموقف التنفيذي', 'الموقف الحالي للمدارس', Icons.sync),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.all(20), children: [
+              Text(projs.isEmpty ? 'لسه مفيش بيانات. استورد ملف الموقف التنفيذي علشان المدارس تظهر.' : 'البيانات الحالية: ${projs.length} مدرسة. استورد ملف جديد علشان تحدّث الموقف.', style: const TextStyle(fontSize: 14.5, height: 1.8, color: kMute)),
+              const SizedBox(height: 16),
+              Material(
+                color: kYel,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: _sheet,
+                  child: const SizedBox(
+                    height: 72,
+                    child: Row(children: [
+                      SizedBox(width: 18),
+                      Icon(Icons.file_upload_outlined, color: kInk, size: 28),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('استيراد البيانات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: kInk)),
+                          Text('إكسل • PDF • JSON', style: TextStyle(fontSize: 13, color: kInk)),
+                        ]),
+                      ),
+                      Icon(Icons.chevron_left, color: kInk),
+                      SizedBox(width: 14),
+                    ]),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      );
+}
+
+class BoqPick extends StatefulWidget {
+  const BoqPick({super.key});
+  @override
+  State<BoqPick> createState() => _BoqPickS();
+}
+
+class _BoqPickS extends State<BoqPick> {
+  String q = '';
+  @override
+  Widget build(BuildContext c) {
+    final l = projs.where((p) => q.isEmpty || p.name.contains(q) || p.id.contains(q)).toList();
+    return Scaffold(
+      backgroundColor: kPaper,
+      body: Column(children: [
+        const Hdr('المقايسة', 'اختار المدرسة', Icons.calculate_outlined),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+          child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث باسم المدرسة أو رقمها', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
+        ),
+        Expanded(
+          child: projs.isEmpty
+              ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('لسه مفيش مدارس. حدّث الموقف التنفيذي الأول من «مدارسي».', textAlign: TextAlign.center, style: TextStyle(color: kMute, height: 1.7))))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  itemCount: l.length,
+                  itemBuilder: (_, i) {
+                    final p = l[i];
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Material(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ProjScr(p, initial: 4))),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk)),
+                                  const SizedBox(height: 2),
+                                  Text('${p.id} • ${p.type}', style: const TextStyle(color: kMute, fontSize: 13)),
+                                ]),
+                              ),
+                              const Icon(Icons.chevron_left, color: kInk),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ]),
+    );
+  }
+}
+
+List<Map<String, dynamic>> tableToPrices(List<List<String>> rows) {
+  final m = <String, int>{};
+  final out = <Map<String, dynamic>>[];
+  num? pn(String s) => num.tryParse(dg(s).replaceAll(',', '').trim());
+  String at(List<String> r, String k) {
+    final i = m[k];
+    return (i == null || i >= r.length) ? '' : r[i].trim();
+  }
+  for (final r in rows) {
+    final j = r.map(nz).toList();
+    final hasD = j.any((h) => h.contains('البند') || h.contains('الوصف') || h.contains('البيان'));
+    final hasP = j.any((h) => h.contains('السعر') || h.contains('الفئه'));
+    if (hasD && hasP) {
+      m.clear();
+      for (var i = 0; i < j.length; i++) {
+        final h = j[i];
+        void s(String k, bool ok) { if (ok && !m.containsKey(k)) m[k] = i; }
+        final isNo = h == 'م' || h.contains('رقم') || h.contains('كود');
+        s('no', isNo);
+        s('d', !isNo && (h.contains('البند') || h.contains('الوصف') || h.contains('البيان')));
+        s('u', h.contains('الوحده'));
+        s('pr', h.contains('السعر') || h.contains('الفئه'));
+      }
+      continue;
+    }
+    if (!m.containsKey('d') || !m.containsKey('pr')) continue;
+    final d = at(r, 'd');
+    final p = pn(at(r, 'pr'));
+    if (d.isEmpty || p == null) continue;
+    out.add({'no': at(r, 'no'), 'd': d, 'u': at(r, 'u'), 'pr': p});
+  }
+  return out;
+}
+
+List<Map<String, dynamic>> loadPrices() {
+  final s = prefs.getString('price_list');
+  if (s == null) return [];
+  try {
+    return (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+class PriceListScr extends StatefulWidget {
+  const PriceListScr({super.key});
+  @override
+  State<PriceListScr> createState() => _PriceS();
+}
+
+class _PriceS extends State<PriceListScr> {
+  List<Map<String, dynamic>> items = loadPrices();
+  String q = '';
+
+  Widget _row(BuildContext ctx, String k, String name, String hint) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.pop(ctx, k),
+            child: SizedBox(
+              height: 60,
+              child: Row(children: [
+                const SizedBox(width: 16),
+                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFFFFF1C2), 40),
+                const SizedBox(width: 12),
+                Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk))),
+                Directionality(textDirection: TextDirection.ltr, child: Text(hint, style: const TextStyle(fontSize: 13, color: kMute))),
+                const SizedBox(width: 16),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _sheet() async {
+    final k = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD5D8DF), borderRadius: BorderRadius.circular(3)))),
+            const SizedBox(height: 14),
+            const Text('استيراد قايمة الأسعار', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kInk)),
+            const SizedBox(height: 12),
+            _row(ctx, 'xlsx', 'ملف إكسل', '.xlsx'),
+            _row(ctx, 'pdf', 'ملف PDF', '.pdf'),
+            _row(ctx, 'json', 'ملف JSON', '.json'),
+          ]),
+        ),
+      ),
+    );
+    if (k != null) await _import(k);
+  }
+
+  Future<void> _import(String k) async {
+    final r = await FilePicker.platform.pickFiles(type: (k == 'xlsx' || k == 'pdf') ? FileType.custom : FileType.any, allowedExtensions: k == 'xlsx' ? ['xlsx'] : (k == 'pdf' ? ['pdf'] : null));
+    final path = r?.files.single.path;
+    if (path == null) return;
+    try {
+      if (k == 'pdf' || path.toLowerCase().endsWith('.pdf')) {
+        if (mounted) await msg(context, 'ملف PDF لازم يتحول لملف بيانات الأول. ابعته للمساعد (Claude) وهو يرجعلك ملف JSON، وبعدين اختاره من هنا.');
+        return;
+      }
+      List<Map<String, dynamic>> l;
+      if (k == 'xlsx') {
+        l = tableToPrices(await readXlsx(path));
+      } else {
+        final j = jsonDecode(await File(path).readAsString());
+        if (j is! List) throw 'bad';
+        l = j.map((e) => Map<String, dynamic>.from(e)).where((e) => '${e['d'] ?? ''}'.isNotEmpty && e['pr'] is num).toList();
+      }
+      if (l.isEmpty) throw 'empty';
+      await prefs.setString('price_list', jsonEncode(l));
+      if (mounted) { setState(() => items = l); snack(context, 'تم استيراد ${l.length} بند في قايمة الأسعار'); }
+    } catch (_) {
+      if (mounted) await msg(context, 'تعذّر قراءة قايمة الأسعار. لازم تكون Excel فيها أعمدة (البند، الوحدة، السعر) أو JSON فيه (no, d, u, pr).');
+    }
+  }
 
   @override
   Widget build(BuildContext c) {
-    if (projs.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('⚡ مساعد مهندس كهرباء'), actions: homeActions(c, widget.lic, () => setState(() {}))),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Text('📄', style: TextStyle(fontSize: 64)),
-            const SizedBox(height: 12),
-            const Text('ملف الموقف التنفيذي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text('اختار نوع ملف الموقف التنفيذي علشان التطبيق يوزّع المدارس على الإنشاء والصيانة.', textAlign: TextAlign.center),
-            const SizedBox(height: 20),
-            _pick(),
-          ]),
-        ),
-      );
-    }
-    final types = ['إنشاء', 'صيانة', 'إزالة'].where((t) => t != 'إزالة' || projs.any((p) => p.type == t)).toList();
+    final l = items.where((e) => q.isEmpty || '${e['d']}'.contains(q) || '${e['no']}'.contains(q)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('⚡ مساعد مهندس كهرباء'), actions: homeActions(c, widget.lic, () => setState(() {}))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        for (final t in types)
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              leading: Text(t == 'إنشاء' ? '🏗️' : t == 'صيانة' ? '🔧' : '🧱', style: const TextStyle(fontSize: 32)),
-              title: Text('مدارس $t', style: bold),
-              subtitle: Text('${projs.where((p) => p.type == t).length} مدرسة'),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ListScr(t))),
+      backgroundColor: kPaper,
+      body: Column(children: [
+        Hdr('قايمة أسعار الهيئة', items.isEmpty ? 'لسه ما اتستوردتش' : '${items.length} بند', Icons.price_change_outlined,
+            trailing: Material(
+              color: kYel,
+              shape: const CircleBorder(),
+              child: InkWell(customBorder: const CircleBorder(), onTap: _sheet, child: const SizedBox(width: 44, height: 44, child: Icon(Icons.file_upload_outlined, color: kInk))),
+            )),
+        if (items.isEmpty)
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('استورد قايمة أسعار الهيئة (إكسل أو JSON) علشان تقدر تبحث في البنود والأسعار.', textAlign: TextAlign.center, style: TextStyle(color: kMute, height: 1.8)),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(onPressed: _sheet, icon: const Icon(Icons.file_upload_outlined), label: const Text('استيراد قايمة الأسعار')),
+                ]),
+              ),
+            ),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+            child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالبند أو الكود', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              itemCount: l.length,
+              itemBuilder: (_, i) {
+                final e = l[i];
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if ('${e['no'] ?? ''}'.isNotEmpty) Directionality(textDirection: TextDirection.ltr, child: Text('${e['no']}', style: const TextStyle(fontSize: 12.5, color: kMute))),
+                        Text('${e['d']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kInk, height: 1.5)),
+                        const SizedBox(height: 6),
+                        Text('${(e['u'] ?? '').toString().isEmpty ? '' : '${e['u']} • '}${nf(e['pr'])} جنيه', style: const TextStyle(fontSize: 14, color: Color(0xFF14532D), fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
-        const SizedBox(height: 12),
-        const Text('تحديث الموقف التنفيذي', style: bold),
-        const SizedBox(height: 8),
-        _pick(),
+        ],
       ]),
     );
   }
@@ -216,42 +790,57 @@ class ListScr extends StatelessWidget {
   Widget build(BuildContext c) {
     final l = projs.where((p) => p.type == t).toList();
     return Scaffold(
-      appBar: AppBar(title: Text('مدارس $t')),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: l.length,
-        itemBuilder: (_, i) {
-          final p = l[i];
-          return Card(
-            child: InkWell(
-              onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ProjScr(p))),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.name, style: bold),
-                  Text('${p.id} • ${p.st}', style: const TextStyle(color: Colors.grey)),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(value: (p.pc ?? 0) / 100, minHeight: 8, borderRadius: BorderRadius.circular(4)),
-                  Text('${p.pc ?? 0}%'),
-                ]),
-              ),
-            ),
-          );
-        },
-      ),
+      backgroundColor: kPaper,
+      body: Column(children: [
+        Hdr('مدارس $t', '${l.length} مدرسة', t == 'إنشاء' ? Icons.domain : t == 'صيانة' ? Icons.build_outlined : Icons.delete_outline),
+        Expanded(
+          child: l.isEmpty
+              ? const Center(child: Text('مفيش مدارس في القسم ده', style: TextStyle(color: kMute)))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  itemCount: l.length,
+                  itemBuilder: (_, i) {
+                    final p = l[i];
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Material(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ProjScr(p))),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(p.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk)),
+                              Text('${p.id} • ${p.st}', style: const TextStyle(color: kMute, fontSize: 13)),
+                              const SizedBox(height: 8),
+                              LinearProgressIndicator(value: (p.pc ?? 0) / 100, minHeight: 8, borderRadius: BorderRadius.circular(4)),
+                              const SizedBox(height: 2),
+                              Text('${p.pc ?? 0}%'),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ]),
     );
   }
 }
 
 class ProjScr extends StatefulWidget {
   final Proj p;
-  const ProjScr(this.p, {super.key});
+  final int initial;
+  const ProjScr(this.p, {super.key, this.initial = 0});
   @override
   State<ProjScr> createState() => _ProjS();
 }
 
 class _ProjS extends State<ProjScr> {
-  int i = 0;
+  late int i = widget.initial;
   final spentKey = GlobalKey<_SpentS>();
   @override
   Widget build(BuildContext c) {
@@ -1802,1197 +2391,4 @@ class _SpentS extends State<SpentTab> {
     if (path == null || !mounted) return;
     final low = path.toLowerCase();
     if (low.endsWith('.pdf') || low.endsWith('.jpg') || low.endsWith('.jpeg') || low.endsWith('.png')) {
-      await msg(context, 'المستخلص الممسوح (PDF أو صورة) لازم يتحول لجدول بنود الأول. ابعته للمساعد (Claude) وهو يرجعلك ملف Excel أو JSON، وبعدين استورده من هنا.');
-      return;
-    }
-    try {
-      List<Map<String, dynamic>> items;
-      String no = '';
-      String date = '';
-      if (low.endsWith('.xlsx')) {
-        items = tableToItems(await readXlsx(path));
-      } else {
-        final j = jsonDecode(await File(path).readAsString());
-        if (j is List) {
-          items = j.map((e) => Map<String, dynamic>.from(e)).toList();
-        } else {
-          final m = Map<String, dynamic>.from(j);
-          items = (m['items'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
-          no = '${m['no'] ?? ''}';
-          date = '${m['date'] ?? ''}';
-        }
-      }
-      items = items.where((e) => '${e['d'] ?? ''}'.isNotEmpty && e['q'] is num).toList();
-      if (items.isEmpty) throw 'empty';
-      if (no.isEmpty) {
-        if (!mounted) return;
-        final a = await askText(context, 'رقم المستخلص (مثال: جاري 3)');
-        if (a == null || a.trim().isEmpty) return;
-        no = a.trim();
-        if (!mounted) return;
-        date = ((await askText(context, 'تاريخ المستخلص', init: today())) ?? '').trim();
-      }
-      final l = loadList(widget.p, 'ext')..removeWhere((e) => '${e['no']}' == no);
-      l.add({'no': no, 'date': date, 'items': items});
-      saveList(widget.p, 'ext', l);
-      refresh();
-      if (mounted) snack(context, 'تم استيراد مستخلص $no (${items.length} بند)');
-    } catch (_) {
-      if (mounted) await msg(context, 'تعذّر قراءة المستخلص. لازم يكون Excel فيه أعمدة (البند، الوحدة، الكمية) أو ملف JSON.');
-    }
-  }
-
-  Future<void> link(Map<String, dynamic> it, List<Map<String, dynamic>> rows) async {
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.of(ctx).size.height * .75,
-        child: Column(children: [
-          Padding(padding: const EdgeInsets.all(12), child: Text('اربط "${it['d']}" ببند من المقايسة', style: bold)),
-          Expanded(
-            child: ListView(children: [
-              for (final r in rows) ListTile(dense: true, title: Text('${r['no']} ${r['d']}'), subtitle: Text('${r['u']}'), onTap: () => Navigator.pop(ctx, '${r['id']}')),
-            ]),
-          ),
-        ]),
-      ),
-    );
-    if (id == null) return;
-    final mp = Map<String, String>.from(jsonDecode(prefs.getString('map_${widget.p.id}') ?? '{}'));
-    mp['${normD('${it['d']}')}|${normD('${it['u']}')}'] = id;
-    await prefs.setString('map_${widget.p.id}', jsonEncode(mp));
-    refresh();
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final p = widget.p;
-    final rows = (d['rows'] as List).cast<Map<String, dynamic>>();
-    final by = d['by'] as Map<String, List<Map<String, dynamic>>>;
-    final un = (d['un'] as List).cast<Map<String, dynamic>>();
-    final exts = allExtracts(p);
-    num spentQ(Map<String, dynamic> r) => (by[r['id']] ?? <Map<String, dynamic>>[]).fold<num>(0, (a, e) => a + (e['q'] as num));
-    num tv = 0, sv = 0;
-    var hasPr = false;
-    var full = 0, part = 0, none = 0;
-    for (final r in rows) {
-      final q = r['q'] as num;
-      final s = spentQ(r);
-      final pr = r['pr'] as num?;
-      if (pr != null) { hasPr = true; tv += pr * q; sv += pr * s; }
-      if (q > 0 && s >= q) { full++; } else if (s > 0) { part++; } else { none++; }
-    }
-    bool pass(Map<String, dynamic> r) {
-      final s = spentQ(r);
-      final q = r['q'] as num;
-      switch (f) {
-        case 'تم صرفه': return s > 0;
-        case 'المتبقي': return q - s > 0;
-        case 'استحداث': return r['k'] == 'استحداث';
-        case 'تجاوز': return r['k'] == 'تجاوز';
-        case 'إلغاء': return r['k'] == 'إلغاء';
-        default: return true;
-      }
-    }
-    final ratio = hasPr ? (tv == 0 ? 0.0 : (sv / tv).clamp(0, 1).toDouble()) : (rows.isEmpty ? 0.0 : (full + part * .5) / rows.length);
-    final shown = rows.where(pass).toList();
-    return ListView(padding: const EdgeInsets.all(14), children: [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('ما تم صرفه / المتبقي', style: bold),
-            const SizedBox(height: 8),
-            if (rows.isEmpty)
-              const Text('ارفع المقايسة من تبويب "المستندات" الأول، وبعدها استورد المستخلصات هنا.', style: TextStyle(color: Colors.grey))
-            else ...[
-              Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: hasPr
-                  ? [_statBox('المقايسة (جنيه)', nf(tv.round()), Colors.blueGrey), _statBox('تم صرفه', nf(sv.round()), Colors.green), _statBox('المتبقي', nf((tv - sv).round()), Colors.orange)]
-                  : [_statBox('صُرف كليًا', '$full', Colors.green), _statBox('جزئيًا', '$part', Colors.orange), _statBox('لم يُصرف', '$none', Colors.red)]),
-              const SizedBox(height: 10),
-              LinearProgressIndicator(value: ratio, minHeight: 10, borderRadius: BorderRadius.circular(5)),
-              Text('${(ratio * 100).round()}% ${hasPr ? 'من قيمة المقايسة' : 'تقدير حسب الكميات'}', style: _small),
-            ],
-          ]),
-        ),
-      ),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('المستخلصات (${exts.length})', style: bold),
-            const Text('مستخلصات الحصر بتتضاف هنا تلقائيًا.', style: _small),
-            for (final e in exts)
-              ListTile(
-                dense: true,
-                title: Text('${e['no']}'),
-                subtitle: Text('${(e['date'] ?? '').toString().isEmpty ? 'بدون تاريخ' : e['date']} • ${(e['items'] as List).length} بند • ${e['src']}'),
-                trailing: e['src'] == 'مستورد'
-                    ? IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () async {
-                          if (await confirm(c, 'حذف المستخلص ${e['no']}؟')) {
-                            saveList(p, 'ext', loadList(p, 'ext')..removeWhere((x) => '${x['no']}' == '${e['no']}'));
-                            refresh();
-                          }
-                        },
-                      )
-                    : null,
-              ),
-            const SizedBox(height: 6),
-            OutlinedButton.icon(onPressed: importExtract, icon: const Icon(Icons.upload_file), label: const Text('استيراد مستخلص (Excel / JSON)')),
-          ]),
-        ),
-      ),
-      if (rows.isNotEmpty) ...[
-        Wrap(spacing: 6, children: [
-          for (final t in ['الكل', 'تم صرفه', 'المتبقي', 'استحداث', 'تجاوز', 'إلغاء']) ChoiceChip(label: Text(t), selected: f == t, onSelected: (_) => setState(() => f = t)),
-        ]),
-        const SizedBox(height: 6),
-        for (final r in shown) _rowCard(r, by[r['id']] ?? <Map<String, dynamic>>[], spentQ(r)),
-        if (shown.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('لا توجد بنود في هذا التصنيف.', style: TextStyle(color: Colors.grey))),
-      ],
-      if (un.isNotEmpty) ...[
-        const Divider(),
-        Text('بنود مستخلصات غير مطابقة للمقايسة (${un.length})', style: bold),
-        for (final u in un)
-          Card(
-            child: ListTile(
-              dense: true,
-              title: Text('${u['d']}'),
-              subtitle: Text('${u['ex']} بتاريخ ${u['date']} • ${fmt(u['q'] as num)} ${u['u']}'),
-              trailing: TextButton(onPressed: () => link(u, rows), child: const Text('ربط')),
-            ),
-          ),
-      ],
-    ]);
-  }
-
-  Widget _rowCard(Map<String, dynamic> r, List<Map<String, dynamic>> list, num s) {
-    final q = r['q'] as num;
-    final rem = q - s;
-    final pr = r['pr'] as num?;
-    final title = ('${r['no']}'.isEmpty ? '' : '${r['no']} - ') + '${r['d']}';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(title, style: _hs)),
-            const SizedBox(width: 6),
-            Chip(label: Text('${r['tag']}', style: const TextStyle(fontSize: 11, color: Colors.white)), backgroundColor: tagColor('${r['k']}'), visualDensity: VisualDensity.compact),
-          ]),
-          const SizedBox(height: 4),
-          Wrap(spacing: 14, children: [
-            Text('المقايسة: ${fmt(q)} ${r['u']}'),
-            Text('تم صرفه: ${fmt(s)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-            Text('المتبقي: ${fmt(rem)}', style: TextStyle(color: rem < 0 ? Colors.red : Colors.orange, fontWeight: FontWeight.bold)),
-          ]),
-          if (pr != null) Text('بالجنيه  •  المقايسة ${nf((pr * q).round())}  •  تم ${nf((pr * s).round())}  •  متبقي ${nf((pr * rem).round())}', style: _small),
-          const SizedBox(height: 4),
-          LinearProgressIndicator(value: q <= 0 ? 0.0 : (s / q).clamp(0, 1).toDouble(), minHeight: 6, borderRadius: BorderRadius.circular(3)),
-          if (rem < 0) const Text('⚠ المنصرف أكبر من كمية المقايسة', style: TextStyle(color: Colors.red, fontSize: 12)),
-          for (final e in list) Text('• ${e['ex']} بتاريخ ${(e['date'] ?? '').toString().isEmpty ? '—' : e['date']}  —  ${fmt(e['q'] as num)} ${r['u']}', style: _small),
-          if (list.isEmpty) const Text('لم يُصرف في أي مستخلص بعد', style: _small),
-        ]),
-      ),
-    );
-  }
-}
-
-class BoqViewScreen extends StatelessWidget {
-  final Proj p;
-  const BoqViewScreen(this.p, {super.key});
-  @override
-  Widget build(BuildContext c) {
-    final rows = mergeBoq(p);
-    return Scaffold(
-      appBar: AppBar(title: const Text('المقايسة المدمجة')),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
-        for (final r in rows)
-          Card(
-            child: ListTile(
-              title: Text(('${r['no']}'.isEmpty ? '' : '${r['no']} - ') + '${r['d']}', style: _hs),
-              subtitle: Text('${fmt(r['q'] as num)} ${r['u']}${r['k'] == 'أصلي' || r['new'] == true ? '' : '  (الأصلي ${fmt(r['orig'] as num)})'}${r['pr'] == null ? '' : '  •  السعر ${nf(r['pr'])}'}'),
-              trailing: Chip(label: Text('${r['tag']}', style: const TextStyle(fontSize: 11, color: Colors.white)), backgroundColor: tagColor('${r['k']}'), visualDensity: VisualDensity.compact),
-            ),
-          ),
-        if (rows.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('لا توجد بنود مقايسة بعد.')),
-      ]),
-    );
-  }
-}
-
-class DocsTab extends StatefulWidget {
-  final Proj p;
-  const DocsTab(this.p, {super.key});
-  @override
-  State<DocsTab> createState() => _DocsS();
-}
-
-class _DocsS extends State<DocsTab> {
-  List<Map<String, dynamic>> docs = [];
-  String f = 'الكل';
-
-  @override
-  void initState() {
-    super.initState();
-    docs = loadList(widget.p, 'docs');
-  }
-
-  void save() => saveList(widget.p, 'docs', docs);
-
-  Future<void> add() async {
-    final opts = [['رسومات', ''], ['مقايسة', ''], ['مذكرة استحداث', 'استحداث'], ['مذكرة استحداث', 'تجاوز'], ['مذكرة استحداث', 'إلغاء']];
-    final kind = await showModalBottomSheet<List<String>>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(padding: EdgeInsets.all(12), child: Text('نوع المستند', style: bold)),
-          for (final o in opts) ListTile(title: Text(o[1].isEmpty ? o[0] : '${o[0]} — ${o[1]}'), onTap: () => Navigator.pop(ctx, o)),
-        ]),
-      ),
-    );
-    if (kind == null) return;
-    final r = await FilePicker.platform.pickFiles(allowMultiple: true);
-    if (r == null) return;
-    final base = await getApplicationDocumentsDirectory();
-    final dir = Directory('${base.path}/p_${widget.p.id}/docs')..createSync(recursive: true);
-    final pdfNames = <String>[];
-    for (final x in r.files) {
-      if (x.path == null) continue;
-      final to = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}_${x.name}';
-      await File(x.path!).copy(to);
-      final d = <String, dynamic>{'cat': kind[0], 'sub': kind[1], 'name': x.name, 'path': to, 'date': today()};
-      docs.add(d);
-      save();
-      if (canImport(d)) {
-        await importDoc(d);
-      } else if (ext(d) == 'pdf' && (kind[0] == 'مقايسة' || kind[0] == 'مذكرة استحداث')) {
-        pdfNames.add(x.name);
-      }
-    }
-    save();
-    if (mounted) setState(() {});
-    if (pdfNames.isNotEmpty && mounted) {
-      await msg(context, 'الملف PDF اتحفظ وبيتفتح للعرض، لكن التطبيق ما بيقراش بنوده (مفيش ذكاء اصطناعي جواه). ابعت الـ PDF لـ Claude في المحادثة وهيرجّعلك ملف JSON، ارفعه هنا بنفس النوع وهتتدمج البنود تلقائيًا.');
-    }
-  }
-
-  String ext(Map<String, dynamic> d) => '${d['path']}'.split('.').last.toLowerCase();
-
-  bool canImport(Map<String, dynamic> d) => (ext(d) == 'xlsx' || ext(d) == 'json') && (d['cat'] == 'مقايسة' || d['cat'] == 'مذكرة استحداث');
-
-  Future<void> open(Map<String, dynamic> d) async {
-    final path = '${d['path']}';
-    if (!File(path).existsSync()) { snack(context, 'الملف غير موجود'); return; }
-    final e = ext(d);
-    final name = '${d['name']}';
-    if (e == 'pdf') {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => PdfViewScreen(path, name)));
-    } else if (e == 'dxf') {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => DxfViewScreen(path, name)));
-    } else if (['jpg', 'jpeg', 'png', 'webp'].contains(e)) {
-      await showDialog(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(File(path)))));
-    } else if (e == 'dwg') {
-      await msg(context, 'ملف DWG صيغة مغلقة من AutoCAD ومش بيتعرض جوه التطبيق. احفظه من AutoCAD بصيغة PDF أو DXF وارفعه، وهيتعرض مضبوط.');
-    } else {
-      await Share.shareXFiles([XFile(path)]);
-    }
-  }
-
-  Future<void> importDoc(Map<String, dynamic> d) async {
-    final path = '${d['path']}';
-    try {
-      List<Map<String, dynamic>> items;
-      if (ext(d) == 'xlsx') {
-        items = tableToItems(await readXlsx(path));
-      } else {
-        items = (jsonDecode(await File(path).readAsString()) as List).map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-      items = items.where((e) => '${e['d'] ?? ''}'.isNotEmpty && e['q'] is num).toList();
-      if (items.isEmpty) throw 'empty';
-      final isMemo = d['cat'] == 'مذكرة استحداث';
-      final key = isMemo ? 'memo' : 'bq';
-      final l = loadList(widget.p, key)..removeWhere((e) => e['doc'] == path);
-      for (final it in items) {
-        final m = Map<String, dynamic>.from(it);
-        m['doc'] = path;
-        if (isMemo) m['k'] = memoKind('${it['k'] ?? ''}', '${d['sub']}');
-        l.add(m);
-      }
-      saveList(widget.p, key, l);
-      if (mounted) { setState(() {}); snack(context, 'تم استيراد ${items.length} بند في ${isMemo ? 'مذكرة ${d['sub']}' : 'المقايسة'}'); }
-    } catch (_) {
-      if (mounted) await msg(context, 'تعذّر قراءة البنود. لازم الملف Excel فيه أعمدة (البند، الوحدة، الكمية، السعر) أو JSON. لو المقايسة PDF ابعتها للمساعد (Claude) وهو يحوّلها.');
-    }
-  }
-
-  IconData icon(Map<String, dynamic> d) {
-    switch (ext(d)) {
-      case 'pdf': return Icons.picture_as_pdf;
-      case 'dxf':
-      case 'dwg': return Icons.architecture;
-      case 'xlsx': return Icons.table_chart;
-      case 'jpg':
-      case 'jpeg':
-      case 'png': return Icons.image;
-      default: return Icons.insert_drive_file;
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final m = mergeBoq(widget.p);
-    final cnt = <String, int>{};
-    for (final r in m) { cnt['${r['k']}'] = (cnt['${r['k']}'] ?? 0) + 1; }
-    final cats = ['الكل', 'رسومات', 'مقايسة', 'مذكرة استحداث'];
-    final shown = docs.where((d) => f == 'الكل' || d['cat'] == f).toList();
-    return ListView(padding: const EdgeInsets.all(14), children: [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('المقايسة المدمجة (${m.length} بند)', style: bold),
-            Wrap(spacing: 6, children: [
-              for (final k in ['أصلي', 'استحداث', 'تجاوز', 'إلغاء'])
-                Chip(label: Text('$k ${cnt[k] ?? 0}', style: const TextStyle(fontSize: 12, color: Colors.white)), backgroundColor: tagColor(k), visualDensity: VisualDensity.compact),
-            ]),
-            const Text('ارفع المقايسة ومذكرات الاستحداث/التجاوز/الإلغاء (Excel أو JSON) وهتتدمج وتتصنف تلقائيًا فور الرفع. الـ PDF ابعته لـ Claude يحوّله لـ JSON الأول.', style: _small),
-            Row(children: [
-              OutlinedButton.icon(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => BoqViewScreen(widget.p))), icon: const Icon(Icons.table_rows), label: const Text('عرض')),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: () async {
-                  if (await confirm(c, 'مسح بنود المقايسة والمذكرات المستوردة؟ (المستندات نفسها هتفضل)')) {
-                    saveList(widget.p, 'bq', []);
-                    saveList(widget.p, 'memo', []);
-                    setState(() {});
-                  }
-                },
-                child: const Text('مسح البنود'),
-              ),
-            ]),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 8),
-      FilledButton.icon(onPressed: add, icon: const Icon(Icons.attach_file), label: const Text('رفع مستند (رسومات / مقايسة / مذكرة)')),
-      const SizedBox(height: 8),
-      Wrap(spacing: 6, children: [for (final t in cats) ChoiceChip(label: Text(t), selected: f == t, onSelected: (_) => setState(() => f = t))]),
-      if (shown.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Text('لا توجد مستندات.', style: TextStyle(color: Colors.grey))),
-      for (final d in shown)
-        Card(
-          child: ListTile(
-            leading: Icon(icon(d)),
-            title: Text('${d['name']}', maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${d['sub'].toString().isEmpty ? d['cat'] : '${d['cat']} — ${d['sub']}'} • ${d['date']}'),
-            onTap: () => open(d),
-            trailing: PopupMenuButton<String>(
-              onSelected: (v) async {
-                if (v == 'open') { await open(d); }
-                if (v == 'share') { await Share.shareXFiles([XFile('${d['path']}')]); }
-                if (v == 'import') { await importDoc(d); }
-                if (v == 'del') {
-                  if (await confirm(c, 'حذف المستند؟')) {
-                    try { await File('${d['path']}').delete(); } catch (_) {}
-                    docs.remove(d);
-                    save();
-                    if (mounted) setState(() {});
-                  }
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: 'open', child: Text('فتح')),
-                const PopupMenuItem(value: 'share', child: Text('مشاركة')),
-                if (canImport(d)) const PopupMenuItem(value: 'import', child: Text('استيراد البنود للمقايسة')),
-                const PopupMenuItem(value: 'del', child: Text('حذف')),
-              ],
-            ),
-          ),
-        ),
-    ]);
-  }
-}
-
-class PdfViewScreen extends StatefulWidget {
-  final String path, name;
-  const PdfViewScreen(this.path, this.name, {super.key});
-  @override
-  State<PdfViewScreen> createState() => _PdfVS();
-}
-
-class _PdfVS extends State<PdfViewScreen> {
-  final pages = <Uint8List>[];
-  bool done = false;
-  String? err;
-  int cur = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  Future<void> load() async {
-    try {
-      final bytes = await File(widget.path).readAsBytes();
-      await for (final pg in Printing.raster(bytes, dpi: 100)) {
-        final png = await pg.toPng();
-        if (!mounted) return;
-        setState(() => pages.add(png));
-        if (pages.length >= 40) break;
-      }
-    } catch (e) {
-      err = '$e';
-    }
-    if (mounted) setState(() => done = true);
-  }
-
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        appBar: AppBar(
-          title: Text('${widget.name}${pages.isEmpty ? '' : '  (${cur + 1}/${pages.length}${done ? '' : '+'})'}', overflow: TextOverflow.ellipsis),
-          actions: [IconButton(icon: const Icon(Icons.share), onPressed: () => Share.shareXFiles([XFile(widget.path)]))],
-        ),
-        body: err != null && pages.isEmpty
-            ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('تعذّر عرض الملف\n$err', textAlign: TextAlign.center)))
-            : pages.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : PageView.builder(
-                    itemCount: pages.length,
-                    onPageChanged: (i) => setState(() => cur = i),
-                    itemBuilder: (_, i) => InteractiveViewer(maxScale: 8, child: Center(child: Image.memory(pages[i], fit: BoxFit.contain))),
-                  ),
-      );
-}
-
-class _G {
-  final int c;
-  final String v;
-  _G(this.c, this.v);
-}
-
-class _E {
-  final String t;
-  final List<_G> g = [];
-  _E(this.t);
-  double n(int c, [double d = 0]) {
-    for (final x in g) { if (x.c == c) return double.tryParse(x.v) ?? d; }
-    return d;
-  }
-  String s(int c) {
-    for (final x in g) { if (x.c == c) return x.v; }
-    return '';
-  }
-  List<double> all(int c) => [for (final x in g) if (x.c == c) double.tryParse(x.v) ?? 0];
-}
-
-class _Dxf {
-  final List<_E> ents = [];
-  final Map<String, List<_E>> blocks = {};
-  final Map<String, List<double>> base = {};
-}
-
-_Dxf parseDxf(String text) {
-  final lines = text.split(RegExp(r'\r?\n'));
-  final out = _Dxf();
-  var sec = '';
-  _E? e;
-  _E? hdr;
-  String? blk;
-  for (var i = 0; i + 1 < lines.length; i += 2) {
-    final c = int.tryParse(lines[i].trim());
-    if (c == null) { i--; continue; }
-    final v = lines[i + 1].trim();
-    if (c == 0) {
-      if (hdr != null && blk == null) {
-        blk = hdr.s(2);
-        out.blocks[blk] = [];
-        out.base[blk] = [hdr.n(10), hdr.n(20)];
-        hdr = null;
-      }
-      if (v == 'SECTION') { sec = ''; e = null; continue; }
-      if (v == 'ENDSEC') { sec = ''; e = null; blk = null; continue; }
-      if (v == 'EOF') break;
-      if (v == 'ENDBLK') { blk = null; e = null; continue; }
-      if (v == 'BLOCK') { hdr = _E('BLOCK'); e = hdr; blk = null; continue; }
-      e = _E(v);
-      if (sec == 'BLOCKS' && blk != null) {
-        out.blocks[blk]!.add(e);
-      } else if (sec == 'ENTITIES') {
-        out.ents.add(e);
-      }
-    } else if (c == 2 && sec.isEmpty && e == null) {
-      sec = v;
-    } else {
-      e?.g.add(_G(c, v));
-    }
-  }
-  return out;
-}
-
-List<double> _mul(List<double> p, List<double> q) => [
-      p[0] * q[0] + p[2] * q[1],
-      p[1] * q[0] + p[3] * q[1],
-      p[0] * q[2] + p[2] * q[3],
-      p[1] * q[2] + p[3] * q[3],
-      p[0] * q[4] + p[2] * q[5] + p[4],
-      p[1] * q[4] + p[3] * q[5] + p[5],
-    ];
-
-List<double> _arc(double cx, double cy, double r, double a1, double a2) {
-  if (a2 <= a1) a2 += 360;
-  final n = math.max(8, ((a2 - a1) / 10).ceil());
-  final o = <double>[];
-  for (var i = 0; i <= n; i++) {
-    final a = (a1 + (a2 - a1) * i / n) * math.pi / 180;
-    o..add(cx + r * math.cos(a))..add(cy + r * math.sin(a));
-  }
-  return o;
-}
-
-void _flat(List<_E> ents, _Dxf d, List<double> m, int depth, List<List<double>> out) {
-  void add(List<double> pts) {
-    final o = <double>[];
-    for (var i = 0; i + 1 < pts.length; i += 2) {
-      o..add(m[0] * pts[i] + m[2] * pts[i + 1] + m[4])..add(m[1] * pts[i] + m[3] * pts[i + 1] + m[5]);
-    }
-    if (o.length >= 4) out.add(o);
-  }
-  for (var i = 0; i < ents.length; i++) {
-    final e = ents[i];
-    switch (e.t) {
-      case 'LINE':
-        add([e.n(10), e.n(20), e.n(11), e.n(21)]);
-        break;
-      case 'LWPOLYLINE':
-        {
-          final xs = e.all(10), ys = e.all(20);
-          final lp = <double>[];
-          for (var k = 0; k < xs.length && k < ys.length; k++) { lp..add(xs[k])..add(ys[k]); }
-          if ((e.n(70).toInt() & 1) == 1 && lp.length >= 4) { lp..add(lp[0])..add(lp[1]); }
-          add(lp);
-        }
-        break;
-      case 'POLYLINE':
-        {
-          final pp = <double>[];
-          var j = i + 1;
-          while (j < ents.length && ents[j].t == 'VERTEX') { pp..add(ents[j].n(10))..add(ents[j].n(20)); j++; }
-          if ((e.n(70).toInt() & 1) == 1 && pp.length >= 4) { pp..add(pp[0])..add(pp[1]); }
-          add(pp);
-          i = j - 1;
-        }
-        break;
-      case 'CIRCLE':
-        add(_arc(e.n(10), e.n(20), e.n(40), 0, 360));
-        break;
-      case 'ARC':
-        add(_arc(e.n(10), e.n(20), e.n(40), e.n(50), e.n(51)));
-        break;
-      case 'INSERT':
-        {
-          final name = e.s(2);
-          final b = d.blocks[name];
-          if (b != null && depth <= 4) {
-            final sx = e.n(41, 1), sy = e.n(42, 1);
-            final rot = e.n(50) * math.pi / 180;
-            final bp = d.base[name] ?? [0.0, 0.0];
-            final cs = math.cos(rot), sn = math.sin(rot);
-            final a = cs * sx, bb = sn * sx, cc = -sn * sy, dd = cs * sy;
-            final local = <double>[a, bb, cc, dd, e.n(10) - (a * bp[0] + cc * bp[1]), e.n(20) - (bb * bp[0] + dd * bp[1])];
-            _flat(b, d, _mul(m, local), depth + 1, out);
-          }
-        }
-        break;
-      default:
-        break;
-    }
-  }
-}
-
-class _DxfP extends CustomPainter {
-  final Path path = Path();
-  late final Rect box;
-  _DxfP(List<List<double>> polys) {
-    var x0 = double.infinity, y0 = double.infinity, x1 = -double.infinity, y1 = -double.infinity;
-    for (final p in polys) {
-      path.moveTo(p[0], p[1]);
-      for (var i = 0; i + 1 < p.length; i += 2) {
-        final x = p[i], y = p[i + 1];
-        if (i > 0) path.lineTo(x, y);
-        x0 = math.min(x0, x); y0 = math.min(y0, y); x1 = math.max(x1, x); y1 = math.max(y1, y);
-      }
-    }
-    box = Rect.fromLTRB(x0, y0, x1, y1);
-  }
-  @override
-  void paint(Canvas c, Size s) {
-    final w = box.width, h = box.height;
-    if (w <= 0 || h <= 0) return;
-    final k = math.min(s.width / w, s.height / h) * 0.95;
-    c.save();
-    c.translate((s.width - w * k) / 2, (s.height + h * k) / 2);
-    c.scale(k, -k);
-    c.translate(-box.left, -box.top);
-    c.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1 / k..color = Colors.black);
-    c.restore();
-  }
-  @override
-  bool shouldRepaint(_DxfP o) => false;
-}
-
-class DxfViewScreen extends StatefulWidget {
-  final String path, name;
-  const DxfViewScreen(this.path, this.name, {super.key});
-  @override
-  State<DxfViewScreen> createState() => _DxfVS();
-}
-
-class _DxfVS extends State<DxfViewScreen> {
-  _DxfP? painter;
-  String? err;
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  Future<void> load() async {
-    try {
-      final bytes = await File(widget.path).readAsBytes();
-      if (bytes.length > 22 && String.fromCharCodes(bytes.sublist(0, 18)) == 'AutoCAD Binary DXF') throw 'ملف DXF ثنائي (Binary). احفظه ASCII DXF أو PDF.';
-      final d = parseDxf(utf8.decode(bytes, allowMalformed: true));
-      final out = <List<double>>[];
-      _flat(d.ents, d, [1, 0, 0, 1, 0, 0], 0, out);
-      if (out.isEmpty) throw 'ما لقيتش عناصر رسم قابلة للعرض.';
-      if (mounted) setState(() => painter = _DxfP(out));
-    } catch (e) {
-      if (mounted) setState(() => err = '$e');
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        appBar: AppBar(title: Text(widget.name, overflow: TextOverflow.ellipsis), actions: [IconButton(icon: const Icon(Icons.share), onPressed: () => Share.shareXFiles([XFile(widget.path)]))]),
-        body: err != null
-            ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('تعذّر عرض الرسم\n$err', textAlign: TextAlign.center)))
-            : painter == null
-                ? const Center(child: CircularProgressIndicator())
-                : LayoutBuilder(
-                    builder: (ctx, cons) => InteractiveViewer(
-                      maxScale: 60,
-                      child: Container(color: Colors.white, width: cons.maxWidth, height: cons.maxHeight, child: CustomPaint(painter: painter)),
-                    ),
-                  ),
-      );
-}
-
-// ======================= الحماية والتفعيل والنسخ الاحتياطي =======================
-const kPin = '123456';
-const kOwnerPhone = '201027488896';
-const kSecret = 'x8ayhsA0jfnxpM2nSyAiUpTB66fBvRUY';
-const kTrialDays = 7;
-
-enum LicSt { active, trial, expired }
-
-class Lic {
-  final LicSt st;
-  final int left;
-  final String id;
-  const Lic(this.st, this.left, this.id);
-}
-
-String cleanId(String s) => s.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
-
-String groupId(String s) {
-  final c = cleanId(s);
-  return [for (var i = 0; i < c.length; i += 4) c.substring(i, math.min(i + 4, c.length))].join('-');
-}
-
-String actCode(String id) {
-  final h = Hmac(sha256, utf8.encode(kSecret)).convert(utf8.encode(cleanId(id))).toString().toUpperCase();
-  return '${h.substring(0, 4)}-${h.substring(4, 8)}-${h.substring(8, 12)}';
-}
-
-Future<String> deviceId() async {
-  final saved = prefs.getString('dev_id');
-  if (saved != null && saved.length >= 8) return saved;
-  var id = '';
-  try {
-    id = cleanId(await AndroidId().getId() ?? '');
-  } catch (_) {}
-  if (id.length < 8) {
-    final r = math.Random.secure();
-    id = List.generate(16, (_) => '0123456789ABCDEF'[r.nextInt(16)]).join();
-  }
-  await prefs.setString('dev_id', id);
-  return id;
-}
-
-Future<Lic> checkLic() async {
-  final id = await deviceId();
-  final act = prefs.getString('lic_act');
-  if (act != null && cleanId(act) == cleanId(actCode(id))) return Lic(LicSt.active, 0, id);
-  final now = DateTime.now().millisecondsSinceEpoch;
-  final seen = prefs.getInt('lic_seen') ?? 0;
-  var start = prefs.getInt('lic_start');
-  if (start == null) {
-    start = now;
-    await prefs.setInt('lic_start', now);
-  }
-  final eff = math.max(now, seen);
-  if (eff > seen) await prefs.setInt('lic_seen', eff);
-  final used = ((eff - start) / 86400000).floor();
-  final left = kTrialDays - used;
-  return Lic(left > 0 ? LicSt.trial : LicSt.expired, left > 0 ? left : 0, id);
-}
-
-Future<bool> tryActivate(String id, String code) async {
-  if (code.trim().isNotEmpty && cleanId(code) == cleanId(actCode(id))) {
-    await prefs.setString('lic_act', code.trim());
-    return true;
-  }
-  return false;
-}
-
-Future<void> askActivation(BuildContext c, String id) async {
-  final text = 'السلام عليكم م/ جمال غنيمي،\nأرغب في تفعيل تطبيق "مساعد مهندس كهرباء".\nرقم الجهاز: ${groupId(id)}';
-  final uri = Uri.parse('https://wa.me/$kOwnerPhone?text=${Uri.encodeComponent(text)}');
-  try {
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && c.mounted) snack(c, 'ما قدرتش أفتح واتساب. ابعت رقم الجهاز على 01027488896');
-  } catch (_) {
-    if (c.mounted) snack(c, 'ما قدرتش أفتح واتساب. ابعت رقم الجهاز على 01027488896');
-  }
-}
-
-class Gate extends StatefulWidget {
-  const Gate({super.key});
-  @override
-  State<Gate> createState() => _GateS();
-}
-
-class _GateS extends State<Gate> {
-  bool pin = false;
-  Lic? lic;
-
-  Future<void> _check() async {
-    final l = await checkLic();
-    if (mounted) setState(() => lic = l);
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    if (!pin) return WelcomePage(onOk: () { setState(() => pin = true); _check(); });
-    final l = lic;
-    if (l == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (l.st == LicSt.expired) return LockPage(l.id, onDone: _check);
-    return Home(lic: l);
-  }
-}
-
-class WelcomePage extends StatefulWidget {
-  final VoidCallback onOk;
-  const WelcomePage({super.key, required this.onOk});
-  @override
-  State<WelcomePage> createState() => _WelcomeS();
-}
-
-class _WelcomeS extends State<WelcomePage> {
-  final t = TextEditingController();
-  String err = '';
-
-  void go() {
-    if (t.text.trim() == kPin) {
-      widget.onOk();
-    } else {
-      setState(() => err = 'رقم السر غير صحيح');
-      t.clear();
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final p = Theme.of(c).colorScheme.primary;
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p, p.withOpacity(.75)])),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(children: [
-                Container(width: 90, height: 90, decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(24)), child: const Center(child: Text('⚡', style: TextStyle(fontSize: 48)))),
-                const SizedBox(height: 16),
-                const Text('مساعد مهندس كهرباء', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                const Text('حصر • مقايسات • متابعة • صرف • مستندات', style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: 22),
-                const Text('مرحبًا بك', style: TextStyle(color: Colors.white, fontSize: 20)),
-                const SizedBox(height: 4),
-                const Text('نسخة تجريبية 7 أيام', style: TextStyle(color: Colors.amber)),
-                const SizedBox(height: 22),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(children: [
-                      const Text('اكتب رقم السر للدخول', style: bold),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: t,
-                        obscureText: true,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        onSubmitted: (_) => go(),
-                        decoration: dec('رقم السر'),
-                      ),
-                      if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(err, style: const TextStyle(color: Colors.red))),
-                      const SizedBox(height: 10),
-                      SizedBox(width: double.infinity, child: FilledButton(onPressed: go, child: const Text('دخول'))),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text('تطوير: م/ جمال غنيمي', style: TextStyle(color: Colors.white70)),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class LockPage extends StatefulWidget {
-  final String id;
-  final VoidCallback onDone;
-  const LockPage(this.id, {super.key, required this.onDone});
-  @override
-  State<LockPage> createState() => _LockS();
-}
-
-class _LockS extends State<LockPage> {
-  final t = TextEditingController();
-  String err = '';
-
-  Future<void> go() async {
-    if (await tryActivate(widget.id, t.text)) {
-      widget.onDone();
-    } else {
-      setState(() => err = 'كود التفعيل غير صحيح');
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) => Scaffold(
-        appBar: AppBar(title: const Text('انتهت الفترة التجريبية')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          const SizedBox(height: 10),
-          const Icon(Icons.lock_clock, size: 72, color: Colors.orange),
-          const SizedBox(height: 10),
-          const Text('انتهت مدة التجربة (7 أيام). للاستمرار اطلب التفعيل من مالك البرنامج م/ جمال غنيمي.', textAlign: TextAlign.center, style: bold),
-          const SizedBox(height: 18),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(children: [
-                const Text('رقم جهازك', style: _small),
-                SelectableText(groupId(widget.id), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                TextButton.icon(
-                  onPressed: () { Clipboard.setData(ClipboardData(text: groupId(widget.id))); snack(c, 'اتنسخ رقم الجهاز'); },
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('نسخ'),
-                ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(onPressed: () => askActivation(c, widget.id), icon: const Icon(Icons.chat), label: const Text('طلب التفعيل عبر واتساب')),
-          const SizedBox(height: 22),
-          const Text('عندك كود تفعيل؟', style: bold),
-          const SizedBox(height: 8),
-          TextField(controller: t, textCapitalization: TextCapitalization.characters, decoration: dec('كود التفعيل (XXXX-XXXX-XXXX)')),
-          if (err.isNotEmpty) Text(err, style: const TextStyle(color: Colors.red)),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: go, child: const Text('تفعيل')),
-        ]),
-      );
-}
-
-Future<void> aboutDlg(BuildContext c, Lic? l) async {
-  final id = l?.id ?? await deviceId();
-  final code = TextEditingController();
-  final active = l != null && l.st == LicSt.active;
-  if (!c.mounted) return;
-  await showDialog(
-    context: c,
-    builder: (ctx) => AlertDialog(
-      title: const Text('عن التطبيق'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('مساعد مهندس كهرباء\nالمالك: م/ جمال غنيمي'),
-          const SizedBox(height: 8),
-          Text(active ? 'الحالة: مفعّل ✅' : 'الحالة: نسخة تجريبية - متبقي ${l?.left ?? 0} يوم'),
-          const SizedBox(height: 8),
-          SelectableText('رقم الجهاز: ${groupId(id)}'),
-          if (!active) ...[const SizedBox(height: 8), TextField(controller: code, decoration: dec('كود التفعيل'))],
-        ]),
-      ),
-      actions: [
-        if (!active) TextButton(onPressed: () => askActivation(c, id), child: const Text('طلب التفعيل')),
-        if (!active)
-          FilledButton(
-            onPressed: () async {
-              if (await tryActivate(id, code.text)) {
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (c.mounted) snack(c, 'تم التفعيل. أعد فتح التطبيق');
-              } else if (ctx.mounted) {
-                snack(ctx, 'كود التفعيل غير صحيح');
-              }
-            },
-            child: const Text('تفعيل'),
-          ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
-      ],
-    ),
-  );
-}
-
-List<Widget> homeActions(BuildContext c, Lic? lic, VoidCallback refresh) => [
-      if (lic != null)
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Chip(label: Text(lic.st == LicSt.active ? 'مفعّل' : 'تجريبي: ${lic.left} يوم', style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact),
-          ),
-        ),
-      PopupMenuButton<String>(
-        onSelected: (v) async {
-          if (v == 'exp') await exportBackup(c);
-          if (v == 'imp') { await importBackup(c); refresh(); }
-          if (v == 'dic') await voiceDict(c);
-          if (v == 'about') await aboutDlg(c, lic);
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'exp', child: Text('نسخة احتياطية (تصدير)')),
-          PopupMenuItem(value: 'imp', child: Text('استيراد نسخة احتياطية')),
-          PopupMenuItem(value: 'dic', child: Text('قاموس تصحيح الصوت')),
-          PopupMenuItem(value: 'about', child: Text('عن التطبيق / التفعيل')),
-        ],
-      ),
-    ];
-
-bool _skipKey(String k) => k.startsWith('lic_') || k == 'dev_id';
-
-Future<void> exportBackup(BuildContext c) async {
-  try {
-    final base = await getApplicationDocumentsDirectory();
-    final data = <String, dynamic>{};
-    for (final k in prefs.getKeys()) {
-      if (_skipKey(k)) continue;
-      final v = prefs.get(k);
-      if (v is String) {
-        data[k] = {'t': 's', 'v': v.replaceAll(base.path, '@DOCS@')};
-      } else if (v is List) {
-        data[k] = {'t': 'l', 'v': v.map((e) => '$e'.replaceAll(base.path, '@DOCS@')).toList()};
-      }
-    }
-    final a = Archive();
-    final pj = utf8.encode(jsonEncode({'v': 1, 'at': DateTime.now().toIso8601String(), 'prefs': data}));
-    a.addFile(ArchiveFile('prefs.json', pj.length, pj));
-    var n = 0;
-    for (final f in base.listSync(recursive: true)) {
-      if (f is! File) continue;
-      final rel = f.path.substring(base.path.length + 1);
-      final b = f.readAsBytesSync();
-      a.addFile(ArchiveFile('files/$rel', b.length, b));
-      n++;
-    }
-    final out = ZipEncoder().encode(a)!;
-    final tmp = await getTemporaryDirectory();
-    final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(RegExp(r'[^0-9]'), '');
-    final f = File('${tmp.path}/electric_backup_$stamp.zip');
-    await f.writeAsBytes(out);
-    await Share.shareXFiles([XFile(f.path)], text: 'نسخة احتياطية - مساعد مهندس كهرباء ($n ملف)');
-  } catch (e) {
-    if (c.mounted) await msg(c, 'تعذّر إنشاء النسخة الاحتياطية: $e');
-  }
-}
-
-Future<int?> ask3(BuildContext c, String title, String body) => showDialog<int>(
-      context: c,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, 2), child: const Text('استبدال')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, 1), child: const Text('دمج')),
-        ],
-      ),
-    );
-
-Map<String, dynamic> _mergeItem(Map a, Map b) {
-  final m = Map<String, dynamic>.from(a);
-  if (m['s'] == null && b['s'] != null) m['s'] = b['s'];
-  for (final k in ['b', 'a']) {
-    final u = imgList(m[k]);
-    for (final x in imgList(b[k])) {
-      if (!u.contains(x)) u.add(x);
-    }
-    if (u.isNotEmpty) m[k] = u;
-  }
-  return m;
-}
-
-List _mergeByText(List a, List b) {
-  final out = a.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  for (final x in b) {
-    final i = out.indexWhere((y) => '${y['t']}' == '${(x as Map)['t']}');
-    if (i < 0) {
-      out.add(Map<String, dynamic>.from(x));
-    } else {
-      out[i] = _mergeItem(out[i], x);
-    }
-  }
-  return out;
-}
-
-List mergeList(String k, List a, List b) {
-  final out = List.of(a);
-  for (final x in b) {
-    if (k.startsWith('visits_') && x is Map) {
-      final i = out.indexWhere((y) => y is Map && '${y['date']}' == '${x['date']}');
-      if (i < 0) {
-        out.add(x);
-      } else {
-        final y = Map<String, dynamic>.from(out[i] as Map);
-        y['notes'] = _mergeByText((y['notes'] as List?) ?? [], (x['notes'] as List?) ?? []);
-        y['dist'] = _mergeByText((y['dist'] as List?) ?? [], (x['dist'] as List?) ?? []);
-        out[i] = y;
-      }
-    } else if (x is Map && x['id'] != null) {
-      if (!out.any((y) => y is Map && y['id'] == x['id'])) out.add(x);
-    } else if (!out.any((y) => jsonEncode(y) == jsonEncode(x))) {
-      out.add(x);
-    }
-  }
-  if (k.startsWith('visits_')) out.sort((p, q) => '${q['date']}'.compareTo('${p['date']}'));
-  return out;
-}
-
-String mergeVal(String k, String cur, String inc) {
-  try {
-    if (k == 'status') return cur;
-    final a = jsonDecode(cur), b = jsonDecode(inc);
-    if (a is List && b is List) return jsonEncode(mergeList(k, a, b));
-    if (a is Map && b is Map) {
-      final m = Map<String, dynamic>.from(a);
-      b.forEach((kk, vv) { m.putIfAbsent('$kk', () => vv); });
-      return jsonEncode(m);
-    }
-  } catch (_) {}
-  return cur.isEmpty ? inc : cur;
-}
-
-Future<void> importBackup(BuildContext c) async {
-  try {
-    final r = await FilePicker.platform.pickFiles(type: FileType.any);
-    final path = r?.files.single.path;
-    if (path == null) return;
-    final z = ZipDecoder().decodeBytes(await File(path).readAsBytes());
-    final pf = z.findFile('prefs.json');
-    if (pf == null) throw 'الملف مش نسخة احتياطية من التطبيق';
-    if (!c.mounted) return;
-    final mode = await ask3(c, 'استيراد نسخة احتياطية', 'دمج: يضيف الجديد بس ويحافظ على بياناتك الحالية.\nاستبدال: يحل بيانات النسخة محل بيانات الجهاز.');
-    if (mode == null) return;
-    final base = await getApplicationDocumentsDirectory();
-    final inc = (jsonDecode(utf8.decode(pf.content as List<int>)) as Map)['prefs'] as Map;
-    for (final f in z.files) {
-      if (!f.isFile || !f.name.startsWith('files/')) continue;
-      final out = File('${base.path}/${f.name.substring(6)}');
-      out.parent.createSync(recursive: true);
-      out.writeAsBytesSync(f.content as List<int>);
-    }
-    if (mode == 2) {
-      for (final k in prefs.getKeys().toList()) {
-        if (!_skipKey(k)) await prefs.remove(k);
-      }
-    }
-    for (final k in inc.keys.cast<String>()) {
-      final e = inc[k] as Map;
-      if (e['t'] == 'l') {
-        final l = (e['v'] as List).map((x) => '$x'.replaceAll('@DOCS@', base.path)).toList();
-        final cur = prefs.getStringList(k);
-        if (cur != null) {
-          for (final x in l) { if (!cur.contains(x)) cur.add(x); }
-          await prefs.setStringList(k, cur);
-        } else {
-          await prefs.setStringList(k, l);
-        }
-      } else {
-        final v = '${e['v']}'.replaceAll('@DOCS@', base.path);
-        final cur = prefs.getString(k);
-        await prefs.setString(k, cur != null ? mergeVal(k, cur, v) : v);
-      }
-    }
-    await loadStatus();
-    if (c.mounted) snack(c, 'تم استيراد النسخة الاحتياطية. افتح المدارس من جديد لو مش ظاهرة');
-  } catch (e) {
-    if (c.mounted) await msg(c, 'تعذّر الاستيراد: $e');
-  }
-}
-
-Future<void> voiceDict(BuildContext c) async {
-  var m = <String, dynamic>{};
-  try {
-    m = Map<String, dynamic>.from(jsonDecode(prefs.getString('voice_fix') ?? '{}'));
-  } catch (_) {}
-  final a = TextEditingController(), b = TextEditingController();
-  await showDialog(
-    context: c,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, set) => AlertDialog(
-        title: const Text('قاموس تصحيح الصوت'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('لو التطبيق بيكتب كلمة غلط باستمرار، اكتبها هنا وهيصححها تلقائيًا.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 6),
-            TextField(controller: a, decoration: dec('اللي بيكتبه غلط')),
-            const SizedBox(height: 6),
-            TextField(controller: b, decoration: dec('الصح')),
-            const SizedBox(height: 6),
-            FilledButton(
-              onPressed: () {
-                final k = a.text.trim();
-                if (k.isEmpty) return;
-                m[k] = b.text.trim();
-                prefs.setString('voice_fix', jsonEncode(m));
-                a.clear();
-                b.clear();
-                set(() {});
-              },
-              child: const Text('إضافة'),
-            ),
-            Flexible(
-              child: ListView(shrinkWrap: true, children: [
-                for (final e in m.entries.toList())
-                  ListTile(
-                    dense: true,
-                    title: Text('${e.key}  ←  ${e.value}'),
-                    trailing: IconButton(icon: const Icon(Icons.close), onPressed: () { m.remove(e.key); prefs.setString('voice_fix', jsonEncode(m)); set(() {}); }),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('تم'))],
-      ),
-    ),
-  );
-}
+      await msg(context, 'المستخلص الممسوح (PDF أو صورة) لازم يتحول لجدول بنود الأول. ابعته للمساعد (Claude) وهو يرجعلك ملف Excel أو JSON، و
