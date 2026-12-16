@@ -10,7 +10,7 @@ const kLine = Color(0xFFE7E3D8);
 const kCallNo = '01125095956';
 const kWaNo = '01027488896';
 // اسم حزمة تطبيق اعتمادات أعمال الكهرباء (يتحدد لما يتبعت)
-const kApprovalsPkg = '';
+const kApprovalsPkg = 'com.malath.ehtemadat';
 
 Future<void> openUrlExt(String u) async {
   try {
