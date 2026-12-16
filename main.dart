@@ -20,6 +20,8 @@ import 'package:printing/printing.dart' show Printing;
 import 'package:crypto/crypto.dart';
 import 'package:android_id/android_id.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 
 part 'ui_kit.dart';
 part 'home_screens.dart';
