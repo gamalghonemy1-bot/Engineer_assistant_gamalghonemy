@@ -11,9 +11,19 @@ class _HomeS extends State<Home> {
   void _go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) { if (mounted) setState(() {}); });
 
   Future<void> _approvals() async {
-    if (kApprovalsPkg.isEmpty) {
-      await msg(context, 'ربط الخامات المعتمدة بتطبيق اعتمادات أعمال الكهرباء هيتفعّل بمجرد تحديد اسم حزمة التطبيق.');
-    }
+    try {
+      final it = AndroidIntent(
+        action: 'android.intent.action.MAIN',
+        category: 'android.intent.category.LAUNCHER',
+        package: kApprovalsPkg,
+        flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK],
+      );
+      if (await it.canResolveActivity() ?? false) {
+        await it.launch();
+        return;
+      }
+    } catch (_) {}
+    if (mounted) await msg(context, 'تطبيق «اعتمادات أعمال الكهرباء» مش متثبّت على الجهاز ده. ثبّته الأول وبعدين اضغط الكارت تاني.');
   }
 
   Widget _menu(Lic? lic) => PopupMenuButton<String>(
