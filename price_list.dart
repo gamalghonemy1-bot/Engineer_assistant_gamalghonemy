@@ -34,6 +34,23 @@ List<Map<String, dynamic>> tableToPrices(List<List<String>> rows) {
   return out;
 }
 
+// يقبل: قايمة مباشرة أو {items:[...]}، وبأسماء حقول (no,d,u,pr) أو (code,name,unit,price)
+List<Map<String, dynamic>> jsonToPrices(dynamic j) {
+  final src = j is Map ? (j['items'] ?? j['data'] ?? j['rows']) : j;
+  if (src is! List) throw 'bad';
+  String s(dynamic v) => (v ?? '').toString().trim();
+  final out = <Map<String, dynamic>>[];
+  for (final e in src) {
+    if (e is! Map) continue;
+    final d = s(e['d'] ?? e['name'] ?? e['desc'] ?? e['description']);
+    final raw = e['pr'] ?? e['price'] ?? e['rate'];
+    final pr = raw is num ? raw : num.tryParse(dg(s(raw)).replaceAll(',', ''));
+    if (d.isEmpty || pr == null) continue;
+    out.add({'no': s(e['no'] ?? e['code']), 'd': d, 'u': s(e['u'] ?? e['unit']), 'pr': pr});
+  }
+  return out;
+}
+
 List<Map<String, dynamic>> loadPrices() {
   final s = prefs.getString('price_list');
   if (s == null) return [];
@@ -113,15 +130,13 @@ class _PriceS extends State<PriceListScr> {
       if (k == 'xlsx') {
         l = tableToPrices(await readXlsx(path));
       } else {
-        final j = jsonDecode(await File(path).readAsString());
-        if (j is! List) throw 'bad';
-        l = j.map((e) => Map<String, dynamic>.from(e)).where((e) => '${e['d'] ?? ''}'.isNotEmpty && e['pr'] is num).toList();
+        l = jsonToPrices(jsonDecode(await File(path).readAsString()));
       }
       if (l.isEmpty) throw 'empty';
       await prefs.setString('price_list', jsonEncode(l));
       if (mounted) { setState(() => items = l); snack(context, 'تم استيراد ${l.length} بند في قايمة الأسعار'); }
     } catch (_) {
-      if (mounted) await msg(context, 'تعذّر قراءة قايمة الأسعار. لازم تكون Excel فيها أعمدة (البند، الوحدة، السعر) أو JSON فيه (no, d, u, pr).');
+      if (mounted) await msg(context, 'تعذّر قراءة قايمة الأسعار. لازم تكون Excel فيها أعمدة (البند، الوحدة، السعر) أو JSON فيه (no/code, d/name, u/unit, pr/price).');
     }
   }
 
