@@ -16,6 +16,7 @@ class _HomeS extends State<Home> {
         action: 'android.intent.action.MAIN',
         category: 'android.intent.category.LAUNCHER',
         package: kApprovalsPkg,
+        componentName: '$kApprovalsPkg.MainActivity',
         flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK],
       );
       if (await it.canResolveActivity() ?? false) {
