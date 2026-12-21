@@ -46,7 +46,7 @@ List<Map<String, dynamic>> jsonToPrices(dynamic j) {
     final raw = e['pr'] ?? e['price'] ?? e['rate'];
     final pr = raw is num ? raw : num.tryParse(dg(s(raw)).replaceAll(',', ''));
     if (d.isEmpty || pr == null) continue;
-    out.add({'no': s(e['no'] ?? e['code']), 'd': d, 'u': s(e['u'] ?? e['unit']), 'pr': pr});
+    out.add({'no': s(e['no'] ?? e['code']), 'd': d, 's': s(e['s'] ?? e['spec']), 'u': s(e['u'] ?? e['unit']), 'pr': pr});
   }
   return out;
 }
@@ -142,7 +142,7 @@ class _PriceS extends State<PriceListScr> {
 
   @override
   Widget build(BuildContext c) {
-    final l = items.where((e) => q.isEmpty || '${e['d']}'.contains(q) || '${e['no']}'.contains(q)).toList();
+    final l = items.where((e) => q.isEmpty || '${e['d']}'.contains(q) || '${e['no']}'.contains(q) || '${e['s'] ?? ''}'.contains(q)).toList();
     return Scaffold(
       backgroundColor: kPaper,
       body: Column(children: [
@@ -185,7 +185,8 @@ class _PriceS extends State<PriceListScr> {
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         if ('${e['no'] ?? ''}'.isNotEmpty) Directionality(textDirection: TextDirection.ltr, child: Text('${e['no']}', style: const TextStyle(fontSize: 12.5, color: kMute))),
-                        Text('${e['d']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kInk, height: 1.5)),
+                        Text('${e['d']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kInk, height: 1.5)),
+                        if ('${e['s'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${e['s']}', style: const TextStyle(fontSize: 13, color: kMute, height: 1.6))),
                         const SizedBox(height: 6),
                         Text('${(e['u'] ?? '').toString().isEmpty ? '' : '${e['u']} • '}${nf(e['pr'])} جنيه', style: const TextStyle(fontSize: 14, color: Color(0xFF14532D), fontWeight: FontWeight.w600)),
                       ]),
