@@ -61,6 +61,24 @@ List<Map<String, dynamic>> loadPrices() {
   }
 }
 
+// توحيد رقم البند: 06/01/02/42 = 6/1/2/42 = 6010242
+String codeKey(String v) {
+  final parts = dg(v).split(RegExp(r'[/\\\-]')).map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+  final joined = parts.length > 1 ? parts.map((p) => p.padLeft(2, '0')).join() : parts.join();
+  return joined.replaceFirst(RegExp(r'^0+'), '');
+}
+
+// بحث برقم البند، أو بكلمة أو أكتر في البند والمواصفات
+bool matchPrice(Map<String, dynamic> e, String q) {
+  if (q.trim().isEmpty) return true;
+  if (RegExp(r'^[0-9\s/\\\-]+$').hasMatch(dg(q))) {
+    final k = codeKey(q);
+    if (k.isNotEmpty && codeKey('${e['no'] ?? ''}').startsWith(k)) return true;
+  }
+  final text = nz(dg('${e['d']} ${e['s'] ?? ''}'));
+  return nz(dg(q)).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
+}
+
 class PriceListScr extends StatefulWidget {
   const PriceListScr({super.key});
   @override
@@ -142,7 +160,7 @@ class _PriceS extends State<PriceListScr> {
 
   @override
   Widget build(BuildContext c) {
-    final l = items.where((e) => q.isEmpty || '${e['d']}'.contains(q) || '${e['no']}'.contains(q) || '${e['s'] ?? ''}'.contains(q)).toList();
+    final l = items.where((e) => matchPrice(e, q)).toList();
     return Scaffold(
       backgroundColor: kPaper,
       body: Column(children: [
@@ -168,7 +186,7 @@ class _PriceS extends State<PriceListScr> {
         else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-            child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالبند أو الكود', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
+            child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث برقم البند أو بكلمة من التوصيف', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
           ),
           Expanded(
             child: ListView.builder(
