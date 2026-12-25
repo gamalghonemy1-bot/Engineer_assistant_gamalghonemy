@@ -18,15 +18,25 @@ class _HomeS extends State<Home> {
     if (!ok && mounted) await msg(context, 'تعذّر فتح تطبيق «اعتمادات أعمال الكهرباء». اتأكد إنه متثبّت، ولو متثبّت ابعتلي لقطة الشاشة.');
   }
 
+  Future<void> _solarPro() async {
+    var ok = false;
+    try {
+      ok = (await const MethodChannel('eea/launcher').invokeMethod<bool>('launch', {'pkg': '', 'label': 'Solar Pro'})) ?? false;
+    } catch (_) {}
+    if (!ok && mounted) await msg(context, 'تعذّر فتح تطبيق «Solar Pro Egypt». اتأكد إنه متثبّت، ولو متثبّت ابعتلي لقطة باسمه زي ما ظاهر على الموبايل.');
+  }
+
   Widget _menu(Lic? lic) => PopupMenuButton<String>(
         icon: const Icon(Icons.more_vert, color: kInk),
         onSelected: (v) async {
+          if (v == 'solar') _go(const SolarScr());
           if (v == 'exp') await exportBackup(context);
           if (v == 'imp') { await importBackup(context); if (mounted) setState(() {}); }
           if (v == 'dic') await voiceDict(context);
           if (v == 'about') await aboutDlg(context, lic);
         },
         itemBuilder: (_) => const [
+          PopupMenuItem(value: 'solar', child: Text('حاسبة ومحطات الطاقة الشمسية')),
           PopupMenuItem(value: 'exp', child: Text('نسخة احتياطية (تصدير)')),
           PopupMenuItem(value: 'imp', child: Text('استيراد نسخة احتياطية')),
           PopupMenuItem(value: 'dic', child: Text('قاموس تصحيح الصوت')),
@@ -62,6 +72,10 @@ class _HomeS extends State<Home> {
             ),
             const SizedBox(height: 14),
             DashCard(const Icon(Icons.electrical_services_outlined, size: 36, color: Color(0xFF14532D)), 'الخامات المعتمدة', 'مرتبطة بتطبيق اعتمادات أعمال الكهرباء', const Color(0xFFD8F2E2), _approvals),
+            const SizedBox(height: 14),
+            DashCard(const Icon(Icons.wb_sunny_outlined, size: 36, color: Color(0xFF9A4A00)), 'الطاقة الشمسية', 'يفتح تطبيق Solar Pro Egypt', const Color(0xFFFFE3C2), _solarPro),
+            const SizedBox(height: 14),
+            DashCard(const Icon(Icons.edit_note, size: 36, color: Color(0xFF5B21B6)), 'إعداد مقايسة صيانة', 'نموذج ببيانات المدرسة وبنود من قايمة الأسعار', const Color(0xFFEADCFB), () => _go(const MaintScr())),
           ]),
         ),
         SafeArea(
