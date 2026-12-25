@@ -24,6 +24,8 @@ import 'package:url_launcher/url_launcher.dart';
 part 'ui_kit.dart';
 part 'home_screens.dart';
 part 'price_list.dart';
+part 'solar.dart';
+part 'maint.dart';
 part 'project_screen.dart';
 part 'survey_tab.dart';
 part 'signature_export.dart';
