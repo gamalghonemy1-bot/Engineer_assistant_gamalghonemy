@@ -59,7 +59,7 @@ jobs:
                               val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                               for (ri in packageManager.queryIntentActivities(q, 0)) {
                                   val l = ri.loadLabel(packageManager).toString()
-                                  if (l.contains(label)) { i = packageManager.getLaunchIntentForPackage(ri.activityInfo.packageName); break }
+                                  if (l.replace(" ", "").contains(label.replace(" ", ""), ignoreCase = true)) { i = packageManager.getLaunchIntentForPackage(ri.activityInfo.packageName); break }
                               }
                           }
                           if (i == null) { result.success(false) } else { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); result.success(true) }
