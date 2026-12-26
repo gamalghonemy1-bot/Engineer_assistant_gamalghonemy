@@ -2,7 +2,6 @@ part of '../main.dart';
 
 Future<void> aboutDlg(BuildContext c, Lic? l) async {
   final id = l?.id ?? await deviceId();
-  final code = TextEditingController();
   final active = l != null && l.st == LicSt.active;
   if (!c.mounted) return;
   await showDialog(
@@ -13,26 +12,14 @@ Future<void> aboutDlg(BuildContext c, Lic? l) async {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('مساعد مهندس كهرباء\nالمالك: م/ جمال غنيمي'),
           const SizedBox(height: 8),
-          Text(active ? 'الحالة: مفعّل ✅' : 'الحالة: نسخة تجريبية - متبقي ${l?.left ?? 0} يوم'),
+          Text(active ? 'الحالة: مفعّل ✅ حتى ${prefs.getString('lic_expiry') ?? ''}' : 'الحالة: غير مفعّل'),
           const SizedBox(height: 8),
           SelectableText('رقم الجهاز: ${groupId(id)}'),
-          if (!active) ...[const SizedBox(height: 8), TextField(controller: code, decoration: dec('كود التفعيل'))],
         ]),
       ),
       actions: [
+        TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const AdminPage())), child: const Text('دخول المدير')),
         if (!active) TextButton(onPressed: () => askActivation(c, id), child: const Text('طلب التفعيل')),
-        if (!active)
-          FilledButton(
-            onPressed: () async {
-              if (await tryActivate(id, code.text)) {
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (c.mounted) snack(c, 'تم التفعيل. أعد فتح التطبيق');
-              } else if (ctx.mounted) {
-                snack(ctx, 'كود التفعيل غير صحيح');
-              }
-            },
-            child: const Text('تفعيل'),
-          ),
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
       ],
     ),
