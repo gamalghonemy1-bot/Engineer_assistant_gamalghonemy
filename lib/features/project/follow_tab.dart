@@ -1,4 +1,4 @@
-part of 'main.dart';
+part of '../../main.dart';
 
 class FollowTab extends StatefulWidget {
   final Proj p;
@@ -275,52 +275,42 @@ class _VisitS extends State<VisitScreen> {
   }
 
   Future<void> editNote(Map n) async {
-    final c = TextEditingController(text: '${n['t']}');
-    final old = (n['h'] as List?) ?? [];
-    final t = await showDialog<String>(
+    var text = '${n['t']}';
+    final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('تعديل الملحوظة'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: c, maxLines: null, decoration: dec('نص الملحوظة')),
-            if (old.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 12), child: Text('النسخ السابقة (اضغط للاسترجاع)', style: bold)),
-            for (final h in old.reversed) ListTile(title: Text('${h['t']}'), subtitle: Text('${h['d']}'), onTap: () => c.text = '${h['t']}'),
-          ]),
-        ),
+        content: TextFormField(initialValue: text, autofocus: true, minLines: 2, maxLines: 6, onChanged: (x) => text = x),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('حفظ')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, text.trim()), child: const Text('حفظ')),
         ],
       ),
     );
-    if (!mounted || t == null || t.isEmpty || t == n['t']) return;
-    setState(() {
-      n['h'] = [...old, {'t': n['t'], 'd': today()}];
-      n['t'] = t;
-    });
+    if (r == null || r.isEmpty || !mounted) return;
+    setState(() => n['t'] = r);
     save();
   }
 
-  Future<void> moveImg(Map n, String key, String path) async {
-    final others = notes.where((x) => !identical(x, n)).toList();
-    if (others.isEmpty) {
-      snack(context, 'مفيش ملحوظة تانية في المرور ده');
-      return;
-    }
-    final to = await showDialog<Map>(
+  Future<void> moveImg(Map from, String key, String path) async {
+    final others = notes.where((x) => !identical(x, from)).toList();
+    if (others.isEmpty) { snack(context, 'مفيش ملحوظة تانية تنقل لها'); return; }
+    final to = await showModalBottomSheet<Map>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('انقل الصورة إلى'),
-        children: [for (final x in others) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, x as Map), child: Text('${x['t']}'))],
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const ListTile(title: Text('انقل الصورة إلى')),
+          for (final x in others) ListTile(leading: const Icon(Icons.notes), title: Text('${x['t']}', maxLines: 2, overflow: TextOverflow.ellipsis), onTap: () => Navigator.pop(ctx, x as Map)),
+        ]),
       ),
     );
-    if (!mounted || to == null) return;
+    if (to == null || !mounted) return;
     setState(() {
-      n[key] = imgList(n[key])..remove(path);
       to[key] = imgList(to[key])..add(path);
+      from[key] = imgList(from[key])..remove(path);
     });
     save();
+    snack(context, 'تم نقل الصورة');
   }
 
   Future<void> viewImg(Map n, String key, String path) async {
@@ -329,7 +319,7 @@ class _VisitS extends State<VisitScreen> {
       builder: (ctx) => Dialog(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Flexible(child: InteractiveViewer(child: Image.file(File(path), errorBuilder: (_, __, ___) => const Padding(padding: EdgeInsets.all(30), child: Icon(Icons.broken_image, size: 60))))),
-          Wrap(alignment: WrapAlignment.center, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             TextButton.icon(onPressed: () => Navigator.pop(ctx, 'del'), icon: const Icon(Icons.delete_outline), label: const Text('حذف')),
             TextButton.icon(onPressed: () => Navigator.pop(ctx, 'move'), icon: const Icon(Icons.drive_file_move_outline), label: const Text('نقل')),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
@@ -337,8 +327,7 @@ class _VisitS extends State<VisitScreen> {
         ]),
       ),
     );
-    if (!mounted) return;
-    if (act == 'move') await moveImg(n, key, path);
+    if (act == 'move' && mounted) await moveImg(n, key, path);
     if (act == 'del') {
       setState(() {
         final l = imgList(n[key]);
@@ -425,10 +414,7 @@ class _VisitS extends State<VisitScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Text('${n['t']}', style: const TextStyle(fontSize: 15))),
-              IconButton(icon: const Icon(Icons.edit, size: 20), tooltip: 'تعديل', onPressed: () => editNote(n)),
-            ]),
+            Text('${n['t']}', style: const TextStyle(fontSize: 15)),
             if (imgList(n['b']).isNotEmpty || imgList(n['a']).isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -444,6 +430,7 @@ class _VisitS extends State<VisitScreen> {
             Row(children: [
               if (review) statusBox(n['s'] as bool?, (s) { setState(() => n['s'] = s); save(); }),
               const Spacer(),
+              IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل الملحوظة', onPressed: () => editNote(n)),
               if (!review) IconButton(icon: const Icon(Icons.delete_outline), onPressed: () { setState(() => notes.remove(n)); save(); }),
             ]),
           ]),
