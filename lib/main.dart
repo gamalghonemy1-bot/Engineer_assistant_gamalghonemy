@@ -22,6 +22,8 @@ import 'package:android_id/android_id.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'core/ui_kit.dart';
+part 'core/activation.dart';
+part 'features/admin.dart';
 part 'features/dedication/dedication_screen.dart';
 part 'features/dedication/logo_data.dart';
 part 'features/home_screens.dart';
