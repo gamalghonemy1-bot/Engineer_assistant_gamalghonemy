@@ -1,12 +1,15 @@
-part of 'main.dart';
+part of '../main.dart';
 
 // ======================= تصميم (ب) =======================
-const kInk = Color(0xFF1C1F26);
-const kPaper = Color(0xFFF6F4EF);
-const kHead = Color(0xFFFFEFC2);
-const kYel = Color(0xFFFFC93C);
-const kMute = Color(0xFF5B6170);
-const kLine = Color(0xFFE7E3D8);
+const kInk = Color(0xFFF4F3F8);
+const kPaper = Color(0xFF0C0B0F);
+const kHead = Color(0xFF2A2238);
+const kYel = Color(0xFFFFA24A);
+const kMute = Color(0xFFB9B8C4);
+const kLine = Color(0xFF34333D);
+const kCard = Color(0xFF1C1B22);
+const kOnAccent = Color(0xFF160F1F);
+const kGrad = LinearGradient(colors: [Color(0xFF8B7BFF), Color(0xFFFF6B6B), Color(0xFFFFA24A)]);
 const kCallNo = '01125095956';
 const kWaNo = '01027488896';
 // اسم حزمة تطبيق اعتمادات أعمال الكهرباء (يتحدد لما يتبعت)
@@ -26,7 +29,7 @@ Widget iconBox(Widget child, Color bg, double s) => Container(
     );
 
 Widget contactBox(IconData i, String n, VoidCallback f) => Material(
-      color: Colors.white,
+      color: kCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -34,7 +37,7 @@ Widget contactBox(IconData i, String n, VoidCallback f) => Material(
         child: SizedBox(
           height: 56,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(i, size: 20, color: const Color(0xFF14532D)),
+            Icon(i, size: 20, color: const Color(0xFF6EE7A8)),
             const SizedBox(width: 8),
             Directionality(textDirection: TextDirection.ltr, child: Text(n, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk))),
           ]),
@@ -57,7 +60,7 @@ class Hdr extends StatelessWidget {
       child: Row(children: [
         if (back)
           Material(
-            color: Colors.white,
+            color: kCard,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: kLine)),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -69,7 +72,7 @@ class Hdr extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(14)),
             child: const Icon(Icons.bolt, color: kYel, size: 26),
           ),
         const SizedBox(width: 14),
@@ -77,11 +80,11 @@ class Hdr extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, height: 1.3)),
             const SizedBox(height: 2),
-            Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFF5B4A12))),
+            Text(sub, style: const TextStyle(fontSize: 13.5, color: Color(0xFFB9B8C4))),
           ]),
         ),
         const SizedBox(width: 10),
-        trailing ?? Container(width: 44, height: 44, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: Icon(icon, color: kInk)),
+        trailing ?? Container(width: 44, height: 44, decoration: const BoxDecoration(color: kCard, shape: BoxShape.circle), child: Icon(icon, color: kInk)),
       ]),
     );
   }
@@ -95,7 +98,7 @@ class DashCard extends StatelessWidget {
   const DashCard(this.icon, this.title, this.sub, this.bg, this.onTap, {super.key});
   @override
   Widget build(BuildContext c) => Material(
-        color: Colors.white,
+        color: kCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -127,7 +130,7 @@ class SchoolTile extends StatelessWidget {
   const SchoolTile(this.icon, this.title, this.sub, this.bg, this.fg, this.onTap, {super.key});
   @override
   Widget build(BuildContext c) => Material(
-        color: Colors.white,
+        color: kCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: kLine)),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
