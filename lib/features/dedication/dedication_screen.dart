@@ -46,13 +46,23 @@ class _DedicationS extends State<Dedication> {
                           child: Column(children: [
                             _t('إهداء إلى', 28, color: kYel, w: FontWeight.w700),
                             _t('السيد اللواء', 17, color: kMute),
-                            _t('يسري الديب', 52, w: FontWeight.w800),
+                            _t('يسري الديب', 46, w: FontWeight.w800),
                             _t('رئيس الهيئة العامة للأبنية التعليمية', 18, w: FontWeight.w700),
                             _t('مساعد وزير التربية والتعليم لشؤون الهيئة', 14, color: kMute),
                           ]),
                         ),
                         Column(children: [
                           Row(children: [_card('ميمي محمد', 'مدير عام التكميلي'), const SizedBox(width: 12), _card('أحمد مرسي', 'مدير عام منطقة الشرقية')]),
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: kYel)),
+                            child: Column(children: [
+                              _t('وإلى زملائي وزميلاتي', 17, color: kYel, w: FontWeight.w700),
+                              _t('مهندسي ومشرفي الكهرباء بالهيئة العامة للأبنية التعليمية', 15),
+                            ]),
+                          ),
                           const SizedBox(height: 20),
                           DecoratedBox(
                             decoration: BoxDecoration(gradient: kGrad, borderRadius: BorderRadius.circular(32)),
@@ -61,6 +71,14 @@ class _DedicationS extends State<Dedication> {
                               style: TextButton.styleFrom(foregroundColor: kOnAccent, minimumSize: const Size.fromHeight(60)),
                               child: const Text('دخول التطبيق', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              _t('مع تحياتي', 13, color: kMute),
+                              _t('م. جمال غنيمي', 18, w: FontWeight.w700),
+                            ]),
                           ),
                         ]),
                       ]),
