@@ -21,23 +21,25 @@ import 'package:crypto/crypto.dart';
 import 'package:android_id/android_id.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-part 'ui_kit.dart';
-part 'home_screens.dart';
-part 'price_list.dart';
-part 'solar.dart';
-part 'maint.dart';
-part 'project_screen.dart';
-part 'survey_tab.dart';
-part 'signature_export.dart';
-part 'utils.dart';
-part 'visit_pdf.dart';
-part 'voice.dart';
-part 'follow_tab.dart';
-part 'boq_spend.dart';
-part 'docs_tab.dart';
-part 'dxf_viewer.dart';
-part 'license_gate.dart';
-part 'backup_about.dart';
+part 'core/ui_kit.dart';
+part 'features/dedication/dedication_screen.dart';
+part 'features/dedication/logo_data.dart';
+part 'features/home_screens.dart';
+part 'features/price_list.dart';
+part 'features/solar.dart';
+part 'features/maint.dart';
+part 'features/project/project_screen.dart';
+part 'features/project/survey_tab.dart';
+part 'features/export/signature_export.dart';
+part 'core/utils.dart';
+part 'features/export/visit_pdf.dart';
+part 'core/voice.dart';
+part 'features/project/follow_tab.dart';
+part 'features/project/boq_spend.dart';
+part 'features/project/docs_tab.dart';
+part 'features/export/dxf_viewer.dart';
+part 'features/license_gate.dart';
+part 'features/backup_about.dart';
 
 late SharedPreferences prefs;
 List<Proj> projs = [];
@@ -95,10 +97,9 @@ class App extends StatelessWidget {
         theme: ThemeData(
           useMaterial3: true,
           scaffoldBackgroundColor: kPaper,
-          colorScheme: ColorScheme.fromSeed(seedColor: kInk).copyWith(primary: kInk, onPrimary: Colors.white, secondary: kYel, onSecondary: kInk, secondaryContainer: kHead, onSecondaryContainer: kInk),
+          colorScheme: ColorScheme.fromSeed(seedColor: kYel, brightness: Brightness.dark).copyWith(surface: kCard, onSurface: kInk, primary: kYel, onPrimary: kOnAccent, secondary: kYel, onSecondary: kOnAccent, secondaryContainer: kHead, onSecondaryContainer: kInk),
         ),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
-        home: const Gate(),
+        home: const Dedication(),
       );
 }
-
