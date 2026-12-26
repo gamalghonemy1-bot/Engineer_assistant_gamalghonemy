@@ -1,4 +1,4 @@
-part of 'main.dart';
+part of '../main.dart';
 
 class Home extends StatefulWidget {
   final Lic? lic;
@@ -18,15 +18,25 @@ class _HomeS extends State<Home> {
     if (!ok && mounted) await msg(context, 'تعذّر فتح تطبيق «اعتمادات أعمال الكهرباء». اتأكد إنه متثبّت، ولو متثبّت ابعتلي لقطة الشاشة.');
   }
 
+  Future<void> _solarPro() async {
+    var ok = false;
+    try {
+      ok = (await const MethodChannel('eea/launcher').invokeMethod<bool>('launch', {'pkg': '', 'label': 'Solar Pro'})) ?? false;
+    } catch (_) {}
+    if (!ok && mounted) await msg(context, 'تعذّر فتح تطبيق «Solar Pro Egypt». اتأكد إنه متثبّت، ولو متثبّت ابعتلي لقطة باسمه زي ما ظاهر على الموبايل.');
+  }
+
   Widget _menu(Lic? lic) => PopupMenuButton<String>(
         icon: const Icon(Icons.more_vert, color: kInk),
         onSelected: (v) async {
+          if (v == 'solar') _go(const SolarScr());
           if (v == 'exp') await exportBackup(context);
           if (v == 'imp') { await importBackup(context); if (mounted) setState(() {}); }
           if (v == 'dic') await voiceDict(context);
           if (v == 'about') await aboutDlg(context, lic);
         },
         itemBuilder: (_) => const [
+          PopupMenuItem(value: 'solar', child: Text('حاسبة ومحطات الطاقة الشمسية')),
           PopupMenuItem(value: 'exp', child: Text('نسخة احتياطية (تصدير)')),
           PopupMenuItem(value: 'imp', child: Text('استيراد نسخة احتياطية')),
           PopupMenuItem(value: 'dic', child: Text('قاموس تصحيح الصوت')),
@@ -41,31 +51,31 @@ class _HomeS extends State<Home> {
     return Scaffold(
       backgroundColor: kPaper,
       body: Column(children: [
-        Hdr('مساعد مهندس كهرباء', 'اختار القسم اللي عايز تشتغل عليه$trial', Icons.bolt, back: false, trailing: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: _menu(l))),
+        Hdr('مساعد مهندس كهرباء', 'اختار القسم اللي عايز تشتغل عليه$trial', Icons.bolt, back: false, trailing: Container(width: 44, height: 44, decoration: const BoxDecoration(color: kCard, shape: BoxShape.circle), child: _menu(l))),
         Expanded(
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), children: [
-            DashCard(const Icon(Icons.school_outlined, size: 36, color: Color(0xFF7A5600)), 'مدارسي', 'إنشاء • صيانة • إزالة • تحديث الموقف التنفيذي', const Color(0xFFFFF1C2), () => _go(const SchoolsScr())),
+            DashCard(const Icon(Icons.school_outlined, size: 36, color: Color(0xFFFFC46B)), 'مدارسي', 'إنشاء • صيانة • إزالة • تحديث الموقف التنفيذي', const Color(0xFF33281A), () => _go(const SchoolsScr())),
             const SizedBox(height: 14),
             DashCard(
               const SizedBox(
                 width: 40,
                 height: 40,
                 child: Stack(children: [
-                  Align(alignment: Alignment.center, child: Icon(Icons.calculate_outlined, size: 34, color: Color(0xFF1E3A8A))),
-                  Positioned(bottom: 0, left: 0, child: Icon(Icons.edit, size: 16, color: Color(0xFF1E3A8A))),
+                  Align(alignment: Alignment.center, child: Icon(Icons.calculate_outlined, size: 34, color: Color(0xFF8FB4FF))),
+                  Positioned(bottom: 0, left: 0, child: Icon(Icons.edit, size: 16, color: Color(0xFF8FB4FF))),
                 ]),
               ),
               'قايمة أسعار الهيئة',
               'بنود وأسعار الهيئة للبحث والمراجعة',
-              const Color(0xFFDCE7FF),
+              const Color(0xFF1B2542),
               () => _go(const PriceListScr()),
             ),
             const SizedBox(height: 14),
-            DashCard(const Icon(Icons.electrical_services_outlined, size: 36, color: Color(0xFF14532D)), 'الخامات المعتمدة', 'مرتبطة بتطبيق اعتمادات أعمال الكهرباء', const Color(0xFFD8F2E2), _approvals),
+            DashCard(const Icon(Icons.electrical_services_outlined, size: 36, color: Color(0xFF6EE7A8)), 'الخامات المعتمدة', 'مرتبطة بتطبيق اعتمادات أعمال الكهرباء', const Color(0xFF142D25), _approvals),
             const SizedBox(height: 14),
-            DashCard(const Icon(Icons.wb_sunny_outlined, size: 36, color: Color(0xFF9A4A00)), 'الطاقة الشمسية', 'حاسبة التصميم وملفات المحطات', const Color(0xFFFFE3C2), () => _go(const SolarScr())),
+            DashCard(const Icon(Icons.wb_sunny_outlined, size: 36, color: Color(0xFFFFA24A)), 'الطاقة الشمسية', 'يفتح تطبيق Solar Pro Egypt', const Color(0xFF38241A), _solarPro),
             const SizedBox(height: 14),
-            DashCard(const Icon(Icons.edit_note, size: 36, color: Color(0xFF5B21B6)), 'إعداد مقايسة صيانة', 'نموذج ببيانات المدرسة وبنود من قايمة الأسعار', const Color(0xFFEADCFB), () => _go(const MaintScr())),
+            DashCard(const Icon(Icons.edit_note, size: 36, color: Color(0xFFB7A6FF)), 'إعداد مقايسة صيانة', 'نموذج ببيانات المدرسة وبنود من قايمة الأسعار', const Color(0xFF2A2042), () => _go(const MaintScr())),
           ]),
         ),
         SafeArea(
@@ -78,7 +88,7 @@ class _HomeS extends State<Home> {
                 onPressed: () => devDlg(c, l),
                 icon: const Icon(Icons.info_outline, size: 18),
                 label: const Text('عن المطور'),
-                style: OutlinedButton.styleFrom(foregroundColor: kInk, backgroundColor: Colors.white, side: const BorderSide(color: kLine), shape: const StadiumBorder()),
+                style: OutlinedButton.styleFrom(foregroundColor: kInk, backgroundColor: kCard, side: const BorderSide(color: kLine), shape: const StadiumBorder()),
               ),
             ),
           ),
@@ -107,7 +117,7 @@ class _SchoolsS extends State<SchoolsScr> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
+                decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine)),
                 child: const Text('لسه مفيش مدارس. ابدأ بـ «تحديث الموقف التنفيذي» علشان تستورد ملف الموقف.', style: TextStyle(color: kMute, height: 1.6)),
               ),
             ),
@@ -119,10 +129,10 @@ class _SchoolsS extends State<SchoolsScr> {
               childAspectRatio: .95,
               padding: const EdgeInsets.all(20),
               children: [
-                SchoolTile(Icons.domain, 'مدارس الإنشاء', _n('إنشاء'), const Color(0xFFDCE7FF), const Color(0xFF1E3A8A), () => _go(const ListScr('إنشاء'))),
-                SchoolTile(Icons.build_outlined, 'مدارس الصيانة', _n('صيانة'), const Color(0xFFFFF1C2), const Color(0xFF7A5600), () => _go(const ListScr('صيانة'))),
-                SchoolTile(Icons.delete_outline, 'مدارس الإزالة', _n('إزالة'), const Color(0xFFFADCDC), const Color(0xFF9A1F1F), () => _go(const ListScr('إزالة'))),
-                SchoolTile(Icons.sync, 'تحديث الموقف التنفيذي', 'استيراد الملفات', const Color(0xFFD8F2E2), const Color(0xFF14532D), () => _go(const UpdateScr())),
+                SchoolTile(Icons.domain, 'مدارس الإنشاء', _n('إنشاء'), const Color(0xFF1B2542), const Color(0xFF8FB4FF), () => _go(const ListScr('إنشاء'))),
+                SchoolTile(Icons.build_outlined, 'مدارس الصيانة', _n('صيانة'), const Color(0xFF33281A), const Color(0xFFFFC46B), () => _go(const ListScr('صيانة'))),
+                SchoolTile(Icons.delete_outline, 'مدارس الإزالة', _n('إزالة'), const Color(0xFF3A1B1F), const Color(0xFFFF8A8A), () => _go(const ListScr('إزالة'))),
+                SchoolTile(Icons.sync, 'تحديث الموقف التنفيذي', 'استيراد الملفات', const Color(0xFF142D25), const Color(0xFF6EE7A8), () => _go(const UpdateScr())),
               ],
             ),
           ),
@@ -207,7 +217,7 @@ class _UpdateS extends State<UpdateScr> {
   Widget _row(BuildContext ctx, String k, String name, String hint) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
-          color: Colors.white,
+          color: kCard,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -216,7 +226,7 @@ class _UpdateS extends State<UpdateScr> {
               height: 60,
               child: Row(children: [
                 const SizedBox(width: 16),
-                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFFFFF1C2), 40),
+                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFF33281A), 40),
                 const SizedBox(width: 12),
                 Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk))),
                 Directionality(textDirection: TextDirection.ltr, child: Text(hint, style: const TextStyle(fontSize: 13, color: kMute))),
@@ -230,13 +240,13 @@ class _UpdateS extends State<UpdateScr> {
   Future<void> _sheet() async {
     final k = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: kCard,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD5D8DF), borderRadius: BorderRadius.circular(3)))),
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFF34333D), borderRadius: BorderRadius.circular(3)))),
             const SizedBox(height: 14),
             const Text('اختار نوع الملف', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kInk)),
             const SizedBox(height: 12),
@@ -312,7 +322,7 @@ class _BoqPickS extends State<BoqPick> {
         const Hdr('المقايسة', 'اختار المدرسة', Icons.calculate_outlined),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-          child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث باسم المدرسة أو رقمها', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
+          child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث باسم المدرسة أو رقمها', filled: true, fillColor: kCard, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
         ),
         Expanded(
           child: projs.isEmpty
@@ -325,7 +335,7 @@ class _BoqPickS extends State<BoqPick> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Material(
-                        color: Colors.white,
+                        color: kCard,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
@@ -375,7 +385,7 @@ class ListScr extends StatelessWidget {
                     return Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Material(
-                        color: Colors.white,
+                        color: kCard,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
