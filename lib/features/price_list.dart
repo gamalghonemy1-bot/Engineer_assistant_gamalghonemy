@@ -72,8 +72,10 @@ String codeKey(String v) {
 bool matchPrice(Map<String, dynamic> e, String q) {
   if (q.trim().isEmpty) return true;
   if (RegExp(r'^[0-9\s/\\\-]+$').hasMatch(dg(q))) {
-    final k = codeKey(q);
-    if (k.isNotEmpty && codeKey('${e['no'] ?? ''}').startsWith(k)) return true;
+    final d = dg(q).trim(), no = codeKey('${e['no'] ?? ''}');
+    for (final k in [codeKey(d.replaceAll(RegExp(r'\s+'), '')), codeKey(d.replaceAll(RegExp(r'\s+'), '/'))]) {
+      if (k.isNotEmpty && no.startsWith(k)) return true;
+    }
   }
   final text = nz(dg('${e['d']} ${e['s'] ?? ''}'));
   return nz(dg(q)).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
@@ -93,21 +95,47 @@ final _brkCache = Expando<List<Brk>>();
 
 List<Brk> breakersOf(Map<String, dynamic> e) => _brkCache[e] ??= parseBreakers('${e['d']} ${e['s'] ?? ''}');
 
+// كل قيمة "أمبير" في مكونات اللوحة = قاطع، ونوعه من الكلام اللي قبلها
 List<Brk> parseBreakers(String text) {
+  final t = nz(text);
+  final start = t.indexOf(RegExp(r'تتكون|مكونه من'));
+  final body = start < 0 ? t : t.substring(start);
+  final swap = t.contains('استبدال القاطع الرئيسي');
+  final re = RegExp(r'(\d+)(?:\s*(?:[-–—:]|الي|حتي)\s*(\d+))?[\s()]*(?:امبير|امبيير|amp\b|a\b)(?!\s*/)', caseSensitive: false);
   final out = <Brk>[];
-  const range = r'(\d+)(?:\s*[-–:]\s*(\d+))?';
-  for (final g in nz(text).split(RegExp(r'(?=عدد)'))) {
-    final isMain = g.contains('رئيسي') || g.contains('عمومي');
-    if (!g.contains('قاطع') || !(isMain || g.contains('فرعي'))) continue;
-    final a = RegExp(range + r'[\s()]*امبير').firstMatch(g) ?? RegExp(r'امبير[\s()]*' + range).firstMatch(g);
-    if (a == null) continue;
+  var prev = 0;
+  bool? last;
+  for (final a in re.allMatches(body)) {
+    final ctx = body.substring(prev, a.start);
+    prev = a.end;
+    bool isMain;
+    if (swap || ctx.contains('رئيس') || ctx.contains('عموم')) {
+      isMain = true;
+    } else if (ctx.contains('فرع') || ctx.contains('قاطع') || ctx.contains('قواطع')) {
+      isMain = false;
+    } else if (last != null && ctx.length < 30) {
+      isMain = last;
+    } else {
+      continue;
+    }
+    last = isMain;
     final x = int.parse(a[1]!), y = int.parse(a[2] ?? a[1]!);
-    var n = RegExp(r'^عدد[\s()]*(\d+|واحد)').firstMatch(g)?[1] ?? '';
+    final counts = RegExp(r'عدد[\s()]*(\d+|واحد)').allMatches(ctx).toList();
+    var n = counts.isEmpty ? '' : counts.last[1]!;
     if (n == 'واحد') n = '1';
-    final pole = g.contains('احادي') ? 'أحادي' : (g.contains('ثنائي') ? 'ثنائي' : (g.contains('ثلاثي') ? 'ثلاثي' : (g.contains('رباعي') ? 'رباعي' : 'قاطع')));
-    out.add(Brk(isMain, x < y ? x : y, x < y ? y : x, n, pole));
+    final pole = ctx.contains('احادي') ? 'أحادي' : (ctx.contains('ثنائي') ? 'ثنائي' : (ctx.contains('ثلاثي') ? 'ثلاثي' : (ctx.contains('رباعي') ? 'رباعي' : 'قاطع')));
+    final b = Brk(isMain, x < y ? x : y, x < y ? y : x, n, pole);
+    if (!swap || !out.any((o) => o.line == b.line)) out.add(b);
   }
   return out;
+}
+
+// ينضّف كلام الميكروفون: رقم البند يتلزق، والأمبير أرقام بس
+String cleanSpoken(String said, bool amp) {
+  var v = dg(said).replaceAll(RegExp(r'شرطه|شرطة|سلاش'), ' ').replaceAll(RegExp(r'[.،,]+$'), '').trim();
+  if (amp) return RegExp(r'\d+').allMatches(v).map((m) => m[0]!).join(' ');
+  if (RegExp(r'^[0-9\s/\\\-.،,]+$').hasMatch(v)) v = v.replaceAll(RegExp(r'[\s.،,]+'), '');
+  return v;
 }
 
 List<int> amps(String q) => RegExp(r'\d+').allMatches(dg(q)).map((m) => int.parse(m[0]!)).toList();
@@ -148,7 +176,7 @@ class _PriceS extends State<PriceListScr> {
     if (same || !mounted) return;
     live = t;
     final ok = await dic.start((said) {
-      if (mounted) setState(() { t.text = said.replaceAll(RegExp(r'[.،]+$'), ''); q = qc.text.trim(); });
+      if (mounted) setState(() { t.text = cleanSpoken(said, t != qc); q = qc.text.trim(); });
     }, changed: () { if (mounted) setState(() {}); });
     if (!ok && mounted) snack(context, 'الميكروفون غير متاح');
   }
@@ -166,7 +194,7 @@ class _PriceS extends State<PriceListScr> {
       );
 
   List<Widget> _breakers(Map<String, dynamic> e) {
-    Widget group(String title, bool main) => Padding(
+    Widget group(String title, bool main) => !breakersOf(e).any((x) => x.main == main) ? const SizedBox.shrink() : Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: kYel)),
