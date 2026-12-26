@@ -1,4 +1,4 @@
-part of 'main.dart';
+part of '../main.dart';
 
 List<Map<String, dynamic>> tableToPrices(List<List<String>> rows) {
   final m = <String, int>{};
@@ -34,6 +34,23 @@ List<Map<String, dynamic>> tableToPrices(List<List<String>> rows) {
   return out;
 }
 
+// يقبل: قايمة مباشرة أو {items:[...]}، وبأسماء حقول (no,d,u,pr) أو (code,name,unit,price)
+List<Map<String, dynamic>> jsonToPrices(dynamic j) {
+  final src = j is Map ? (j['items'] ?? j['data'] ?? j['rows']) : j;
+  if (src is! List) throw 'bad';
+  String s(dynamic v) => (v ?? '').toString().trim();
+  final out = <Map<String, dynamic>>[];
+  for (final e in src) {
+    if (e is! Map) continue;
+    final d = s(e['d'] ?? e['name'] ?? e['desc'] ?? e['description']);
+    final raw = e['pr'] ?? e['price'] ?? e['rate'];
+    final pr = raw is num ? raw : num.tryParse(dg(s(raw)).replaceAll(',', ''));
+    if (d.isEmpty || pr == null) continue;
+    out.add({'no': s(e['no'] ?? e['code']), 'd': d, 's': s(e['s'] ?? e['spec']), 'u': s(e['u'] ?? e['unit']), 'pr': pr});
+  }
+  return out;
+}
+
 List<Map<String, dynamic>> loadPrices() {
   final s = prefs.getString('price_list');
   if (s == null) return [];
@@ -44,26 +61,62 @@ List<Map<String, dynamic>> loadPrices() {
   }
 }
 
-// تقسيم وصف البند إلى أجزاء (أ، ب، ج، د)
-List<MapEntry<String, String>> panelParts(String d) {
-  final m = RegExp(r'(^|[\s:،.؛(])([أابجد])\s*[\)\-–]').allMatches(d).toList();
-  if (m.isEmpty) return [MapEntry('', d.trim())];
-  final head = d.substring(0, m.first.start).trim();
-  return [
-    if (head.isNotEmpty) MapEntry('', head),
-    for (var i = 0; i < m.length; i++)
-      MapEntry(m[i].group(2) == 'ا' ? 'أ' : m[i].group(2)!, d.substring(m[i].end, i + 1 < m.length ? m[i + 1].start : d.length).trim()),
-  ];
+// توحيد رقم البند: 06/01/02/42 = 6/1/2/42 = 6010242
+String codeKey(String v) {
+  final parts = dg(v).split(RegExp(r'[/\\\-]')).map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+  final joined = parts.length > 1 ? parts.map((p) => p.padLeft(2, '0')).join() : parts.join();
+  return joined.replaceFirst(RegExp(r'^0+'), '');
 }
 
-bool _words(String text, String term) => nz(term).split(' ').every((w) => RegExp(r'^\d+$').hasMatch(w) ? RegExp('(?<![0-9])$w(?![0-9])').hasMatch(text) : text.contains(w));
+// بحث برقم البند، أو بكلمة أو أكتر في البند والمواصفات
+bool matchPrice(Map<String, dynamic> e, String q) {
+  if (q.trim().isEmpty) return true;
+  if (RegExp(r'^[0-9\s/\\\-]+$').hasMatch(dg(q))) {
+    final k = codeKey(q);
+    if (k.isNotEmpty && codeKey('${e['no'] ?? ''}').startsWith(k)) return true;
+  }
+  final text = nz(dg('${e['d']} ${e['s'] ?? ''}'));
+  return nz(dg(q)).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
+}
 
-bool panelMatch(String d, String main, String sub) {
-  final p = panelParts(d);
-  String pick(bool Function(String k, String t) f) => p.where((x) => f(x.key, nz(x.value))).map((x) => nz(x.value)).join(' ');
-  final m = pick((k, t) => k == 'أ' || (k.isEmpty && (t.contains('عموم') || t.contains('رييسي') || t.contains('رئيسي'))));
-  final b = pick((k, t) => (k.isNotEmpty && k != 'أ') || (k.isEmpty && t.contains('فرعي')));
-  return (main.isEmpty || (m.isNotEmpty && _words(m, main))) && (sub.isEmpty || (b.isNotEmpty && _words(b, sub)));
+// قاطع مستخرج من توصيف اللوحة
+class Brk {
+  final bool main;
+  final int lo, hi;
+  final String count, pole;
+  Brk(this.main, this.lo, this.hi, this.count, this.pole);
+  String get amp => lo == hi ? '$lo' : '$lo–$hi';
+  String get line => '${count.isEmpty ? '' : 'عدد $count × '}$pole $amp أمبير';
+}
+
+final _brkCache = Expando<List<Brk>>();
+
+List<Brk> breakersOf(Map<String, dynamic> e) => _brkCache[e] ??= parseBreakers('${e['d']} ${e['s'] ?? ''}');
+
+List<Brk> parseBreakers(String text) {
+  final out = <Brk>[];
+  const range = r'(\d+)(?:\s*[-–:]\s*(\d+))?';
+  for (final g in nz(text).split(RegExp(r'(?=عدد)'))) {
+    final isMain = g.contains('رئيسي') || g.contains('عمومي');
+    if (!g.contains('قاطع') || !(isMain || g.contains('فرعي'))) continue;
+    final a = RegExp(range + r'[\s()]*امبير').firstMatch(g) ?? RegExp(r'امبير[\s()]*' + range).firstMatch(g);
+    if (a == null) continue;
+    final x = int.parse(a[1]!), y = int.parse(a[2] ?? a[1]!);
+    var n = RegExp(r'^عدد[\s()]*(\d+|واحد)').firstMatch(g)?[1] ?? '';
+    if (n == 'واحد') n = '1';
+    final pole = g.contains('احادي') ? 'أحادي' : (g.contains('ثنائي') ? 'ثنائي' : (g.contains('ثلاثي') ? 'ثلاثي' : (g.contains('رباعي') ? 'رباعي' : 'قاطع')));
+    out.add(Brk(isMain, x < y ? x : y, x < y ? y : x, n, pole));
+  }
+  return out;
+}
+
+List<int> amps(String q) => RegExp(r'\d+').allMatches(dg(q)).map((m) => int.parse(m[0]!)).toList();
+
+bool matchPanel(Map<String, dynamic> e, String mainQ, String subQ) {
+  final b = breakersOf(e);
+  if (b.isEmpty) return false;
+  bool has(bool main, int v) => b.any((x) => x.main == main && v >= x.lo && v <= x.hi);
+  return amps(mainQ).every((v) => has(true, v)) && amps(subQ).every((v) => has(false, v));
 }
 
 class PriceListScr extends StatefulWidget {
@@ -75,13 +128,58 @@ class PriceListScr extends StatefulWidget {
 class _PriceS extends State<PriceListScr> {
   List<Map<String, dynamic>> items = loadPrices();
   String q = '';
-  String qm = '';
-  String qs = '';
+  bool panels = false;
+  final qc = TextEditingController(), mc = TextEditingController(), sc = TextEditingController();
+  final dic = Dictator();
+  TextEditingController? live;
+
+  @override
+  void dispose() {
+    dic.stop();
+    qc.dispose();
+    mc.dispose();
+    sc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _mic(TextEditingController t) async {
+    final same = live == t && dic.active;
+    if (dic.active) await dic.stop();
+    if (same || !mounted) return;
+    live = t;
+    final ok = await dic.start((said) {
+      if (mounted) setState(() { t.text = said.replaceAll(RegExp(r'[.،]+$'), ''); q = qc.text.trim(); });
+    }, changed: () { if (mounted) setState(() {}); });
+    if (!ok && mounted) snack(context, 'الميكروفون غير متاح');
+  }
+
+  Widget _field(TextEditingController t, String hint) => TextField(
+        controller: t,
+        onChanged: (_) => setState(() => q = qc.text.trim()),
+        decoration: InputDecoration(
+          hintText: hint,
+          filled: true,
+          fillColor: kCard,
+          border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+          suffixIcon: IconButton(tooltip: 'بحث صوتي', onPressed: () => _mic(t), icon: Icon(live == t && dic.active ? Icons.stop_circle : Icons.mic, color: live == t && dic.active ? Colors.red : kYel)),
+        ),
+      );
+
+  List<Widget> _breakers(Map<String, dynamic> e) {
+    Widget group(String title, bool main) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: kYel)),
+            for (final b in breakersOf(e).where((x) => x.main == main)) Text(b.line, style: const TextStyle(fontSize: 14, color: kInk, height: 1.7)),
+          ]),
+        );
+    return [group('أ — القاطع العمومي', true), group('ب — القواطع الفرعية', false)];
+  }
 
   Widget _row(BuildContext ctx, String k, String name, String hint) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
-          color: Colors.white,
+          color: kCard,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kLine)),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -90,7 +188,7 @@ class _PriceS extends State<PriceListScr> {
               height: 60,
               child: Row(children: [
                 const SizedBox(width: 16),
-                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFFFFF1C2), 40),
+                iconBox(const Icon(Icons.insert_drive_file_outlined, color: kInk), const Color(0xFF33281A), 40),
                 const SizedBox(width: 12),
                 Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: kInk))),
                 Directionality(textDirection: TextDirection.ltr, child: Text(hint, style: const TextStyle(fontSize: 13, color: kMute))),
@@ -104,13 +202,13 @@ class _PriceS extends State<PriceListScr> {
   Future<void> _sheet() async {
     final k = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: kCard,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD5D8DF), borderRadius: BorderRadius.circular(3)))),
+            Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFF34333D), borderRadius: BorderRadius.circular(3)))),
             const SizedBox(height: 14),
             const Text('استيراد قايمة الأسعار', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kInk)),
             const SizedBox(height: 12),
@@ -137,28 +235,19 @@ class _PriceS extends State<PriceListScr> {
       if (k == 'xlsx') {
         l = tableToPrices(await readXlsx(path));
       } else {
-        final j = jsonDecode(await File(path).readAsString());
-        if (j is! List) throw 'bad';
-        l = j.map((e) => Map<String, dynamic>.from(e)).where((e) => '${e['d'] ?? ''}'.isNotEmpty && e['pr'] is num).toList();
+        l = jsonToPrices(jsonDecode(await File(path).readAsString()));
       }
       if (l.isEmpty) throw 'empty';
       await prefs.setString('price_list', jsonEncode(l));
       if (mounted) { setState(() => items = l); snack(context, 'تم استيراد ${l.length} بند في قايمة الأسعار'); }
     } catch (_) {
-      if (mounted) await msg(context, 'تعذّر قراءة قايمة الأسعار. لازم تكون Excel فيها أعمدة (البند، الوحدة، السعر) أو JSON فيه (no, d, u, pr).');
+      if (mounted) await msg(context, 'تعذّر قراءة قايمة الأسعار. لازم تكون Excel فيها أعمدة (البند، الوحدة، السعر) أو JSON فيه (no/code, d/name, u/unit, pr/price).');
     }
   }
 
   @override
   Widget build(BuildContext c) {
-    final qd = dg(q).replaceAll(RegExp(r'[^0-9]'), '');
-    final numQ = q.isNotEmpty && RegExp(r'^[0-9٠-٩/\-.\s]+$').hasMatch(q) && qd.isNotEmpty;
-    final l = items.where((e) {
-      if ((qm.isNotEmpty || qs.isNotEmpty) && !panelMatch('${e['d']}', qm, qs)) return false;
-      if (q.isEmpty) return true;
-      if ('${e['d']}'.contains(q) || '${e['no']}'.contains(q)) return true;
-      return numQ && dg('${e['no']}').replaceAll(RegExp(r'[^0-9]'), '').contains(qd);
-    }).toList();
+    final l = items.where((e) => matchPrice(e, q) && (!panels || matchPanel(e, mc.text, sc.text))).toList();
     return Scaffold(
       backgroundColor: kPaper,
       body: Column(children: [
@@ -184,15 +273,19 @@ class _PriceS extends State<PriceListScr> {
         else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-            child: TextField(onChanged: (v) => setState(() => q = v.trim()), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث بالبند أو الكود (مثال: 6010120)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: TextField(onChanged: (v) => setState(() => qm = v.trim()), decoration: const InputDecoration(labelText: 'القاطع العمومي / الرئيسي (مثال: ثلاثي 100)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: TextField(onChanged: (v) => setState(() => qs = v.trim()), decoration: const InputDecoration(labelText: 'القواطع الفرعية (مثال: أحادي 16)', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(16))))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _field(qc, 'ابحث برقم البند أو بكلمة من التوصيف'),
+              const SizedBox(height: 8),
+              FilterChip(label: Text(panels ? 'بحث اللوحات • ${l.length}' : 'بحث اللوحات'), selected: panels, onSelected: (v) => setState(() => panels = v)),
+              if (panels) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: _field(mc, 'العمومي (أمبير)')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _field(sc, 'الفرعي (أمبير)')),
+                ]),
+              ],
+            ]),
           ),
           Expanded(
             child: ListView.builder(
@@ -201,24 +294,21 @@ class _PriceS extends State<PriceListScr> {
               itemBuilder: (_, i) {
                 final e = l[i];
                 return Padding(
+                  key: ObjectKey(e),
                   padding: const EdgeInsets.only(top: 10),
                   child: Material(
-                    color: Colors.white,
+                    color: kCard,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: kLine)),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         if ('${e['no'] ?? ''}'.isNotEmpty) Directionality(textDirection: TextDirection.ltr, child: Text('${e['no']}', style: const TextStyle(fontSize: 12.5, color: kMute))),
-                        for (final x in panelParts('${e['d']}'))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              if (x.key.isNotEmpty) ...[CircleAvatar(radius: 12, backgroundColor: kYel, child: Text(x.key, style: const TextStyle(fontSize: 13, color: kInk))), const SizedBox(width: 8)],
-                              Expanded(child: Text(x.value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kInk, height: 1.5))),
-                            ]),
-                          ),
+                        Text('${e['d']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: kInk, height: 1.5)),
+                        if (panels) ..._breakers(e),
+                        if (panels) ExpansionTile(tilePadding: EdgeInsets.zero, title: const Text('التوصيف كامل', style: TextStyle(fontSize: 13, color: kMute)), children: [Text('${e['s'] ?? ''}', style: const TextStyle(fontSize: 13, color: kMute, height: 1.6))]),
+                        if (!panels && '${e['s'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${e['s']}', style: const TextStyle(fontSize: 13, color: kMute, height: 1.6))),
                         const SizedBox(height: 6),
-                        Text('${(e['u'] ?? '').toString().isEmpty ? '' : '${e['u']} • '}${nf(e['pr'])} جنيه', style: const TextStyle(fontSize: 14, color: Color(0xFF14532D), fontWeight: FontWeight.w600)),
+                        Text('${(e['u'] ?? '').toString().isEmpty ? '' : '${e['u']} • '}${nf(e['pr'])} جنيه', style: const TextStyle(fontSize: 14, color: Color(0xFF6EE7A8), fontWeight: FontWeight.w600)),
                       ]),
                     ),
                   ),
