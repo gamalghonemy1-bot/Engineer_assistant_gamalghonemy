@@ -13,7 +13,8 @@ class _DedicationS extends State<Dedication> {
   Widget _t(String s, double size, {Color color = kInk, FontWeight w = FontWeight.w400}) =>
       Text(s, textAlign: TextAlign.center, style: TextStyle(fontSize: size, color: color, fontWeight: w, height: 1.6));
 
-  Widget _card(String name, String job) => Expanded(
+  Widget _card(String name, String job, {int flex = 1}) => Expanded(
+        flex: flex,
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(20), border: Border.all(color: kLine)),
@@ -53,6 +54,8 @@ class _DedicationS extends State<Dedication> {
                         ),
                         Column(children: [
                           Row(children: [_card('ميمي محمد', 'مدير عام التكميلي'), const SizedBox(width: 12), _card('أحمد مرسي', 'مدير عام منطقة الشرقية')]),
+                          const SizedBox(height: 12),
+                          Row(children: [const Spacer(), _card('أحمد السبع', 'رئيس قسم الكهرباء بالشرقية', flex: 2), const Spacer()]),
                           const SizedBox(height: 12),
                           Container(
                             width: double.infinity,
