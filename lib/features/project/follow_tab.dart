@@ -1,4 +1,4 @@
-part of '../../main.dart';
+part of 'main.dart';
 
 class FollowTab extends StatefulWidget {
   final Proj p;
@@ -274,20 +274,72 @@ class _VisitS extends State<VisitScreen> {
     }
   }
 
+  Future<void> editNote(Map n) async {
+    final c = TextEditingController(text: '${n['t']}');
+    final old = (n['h'] as List?) ?? [];
+    final t = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تعديل الملحوظة'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: c, maxLines: null, decoration: dec('نص الملحوظة')),
+            if (old.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 12), child: Text('النسخ السابقة (اضغط للاسترجاع)', style: bold)),
+            for (final h in old.reversed) ListTile(title: Text('${h['t']}'), subtitle: Text('${h['d']}'), onTap: () => c.text = '${h['t']}'),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (!mounted || t == null || t.isEmpty || t == n['t']) return;
+    setState(() {
+      n['h'] = [...old, {'t': n['t'], 'd': today()}];
+      n['t'] = t;
+    });
+    save();
+  }
+
+  Future<void> moveImg(Map n, String key, String path) async {
+    final others = notes.where((x) => !identical(x, n)).toList();
+    if (others.isEmpty) {
+      snack(context, 'مفيش ملحوظة تانية في المرور ده');
+      return;
+    }
+    final to = await showDialog<Map>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('انقل الصورة إلى'),
+        children: [for (final x in others) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, x as Map), child: Text('${x['t']}'))],
+      ),
+    );
+    if (!mounted || to == null) return;
+    setState(() {
+      n[key] = imgList(n[key])..remove(path);
+      to[key] = imgList(to[key])..add(path);
+    });
+    save();
+  }
+
   Future<void> viewImg(Map n, String key, String path) async {
-    final del = await showDialog<bool>(
+    final act = await showDialog<String>(
       context: context,
       builder: (ctx) => Dialog(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Flexible(child: InteractiveViewer(child: Image.file(File(path), errorBuilder: (_, __, ___) => const Padding(padding: EdgeInsets.all(30), child: Icon(Icons.broken_image, size: 60))))),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            TextButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Icon(Icons.delete_outline), label: const Text('حذف الصورة')),
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إغلاق')),
+          Wrap(alignment: WrapAlignment.center, children: [
+            TextButton.icon(onPressed: () => Navigator.pop(ctx, 'del'), icon: const Icon(Icons.delete_outline), label: const Text('حذف')),
+            TextButton.icon(onPressed: () => Navigator.pop(ctx, 'move'), icon: const Icon(Icons.drive_file_move_outline), label: const Text('نقل')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
           ]),
         ]),
       ),
     );
-    if (del == true) {
+    if (!mounted) return;
+    if (act == 'move') await moveImg(n, key, path);
+    if (act == 'del') {
       setState(() {
         final l = imgList(n[key]);
         l.remove(path);
@@ -373,7 +425,10 @@ class _VisitS extends State<VisitScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${n['t']}', style: const TextStyle(fontSize: 15)),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text('${n['t']}', style: const TextStyle(fontSize: 15))),
+              IconButton(icon: const Icon(Icons.edit, size: 20), tooltip: 'تعديل', onPressed: () => editNote(n)),
+            ]),
             if (imgList(n['b']).isNotEmpty || imgList(n['a']).isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
